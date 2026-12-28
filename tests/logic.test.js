@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { validateInput, parseRecords, parseAmount, sortForList, formatAmount, shiftMonth, totalsOf } = require('../logic.js');
+const { validateInput, parseRecords, parseAmount, sortForList, formatAmount, shiftMonth, totalsOf, expenseByCategory, formatShare } = require('../logic.js');
 
 // すべて架空のデータ
 const input = { type: 'expense', date: '2026-12-28', amount: '800', category: '食費', memo: '架空のランチ' };
@@ -48,6 +48,18 @@ test('月の切り替えは年をまたげる', () => {
 
 test('記録がない月の合計は0', () => {
   assert.deepStrictEqual(totalsOf([]), { income: 0, expense: 0, balance: 0 });
+});
+
+test('カテゴリ別は支出だけを足して、大きい順にする', () => {
+  const r = (type, category, amount) => ({ type, category, amount });
+  const result = expenseByCategory([
+    r('expense', '娯楽', 100), r('expense', '食費', 200), r('expense', '食費', 100), r('income', '給与', 9999),
+  ]);
+  assert.deepStrictEqual(result, [
+    { category: '食費', amount: 300, share: 75 },
+    { category: '娯楽', amount: 100, share: 25 },
+  ]);
+  assert.strictEqual(formatShare(0.4), '1%未満');
 });
 
 test('保存データがなければ空の一覧、壊れていれば null', () => {

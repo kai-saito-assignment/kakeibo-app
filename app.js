@@ -95,6 +95,22 @@ function createRow(record) {
   return row;
 }
 
+// グラフの1本分を作る（カテゴリ名・金額と割合・棒）
+function createBar(item) {
+  const fill = createText('div', 'bar-fill', '');
+  fill.style.width = `${item.share}%`; // 棒の長さ
+  const track = createText('div', 'bar-track', '');
+  track.append(fill);
+
+  const row = document.createElement('li');
+  row.append(
+    createText('span', 'bar-name', item.category),
+    createText('span', 'bar-value', `${formatYen(item.amount)}（${formatShare(item.share)}）`),
+    track,
+  );
+  return row;
+}
+
 // 読めないときは null
 function loadRecords() {
   try {
@@ -127,6 +143,9 @@ function showSaved(records) {
   $('total-income').textContent = formatYen(totals.income);
   $('total-expense').textContent = formatYen(totals.expense);
   $('total-balance').textContent = formatYen(totals.balance);
+  const byCategory = expenseByCategory(monthly);
+  $('chart').replaceChildren(...byCategory.map(createBar));
+  $('chart-empty').textContent = byCategory.length ? '' : 'この月の支出はありません。';
   $('count').textContent = `この月の記録: ${monthly.length}件`;
   $('list').replaceChildren(...sortForList(monthly).map(createRow));
 }

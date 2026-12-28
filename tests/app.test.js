@@ -9,7 +9,7 @@ const read = (name) => fs.readFileSync(path.join(__dirname, '..', name), 'utf8')
 
 function fakeElement() {
   return {
-    value: '', textContent: '', checked: false, disabled: false, listeners: {},
+    value: '', textContent: '', style: {}, checked: false, disabled: false, listeners: {},
     addEventListener(name, fn) { this.listeners[name] = fn; },
     scrollIntoView() {},
     children: [],
@@ -160,6 +160,22 @@ test('編集で日付を別の月にすると、表示もその月になる', ()
   submit(page, '100', '', '2027-01-05');
   assert.strictEqual(page['month-label'].textContent, '2027年1月');
   assert.strictEqual(rows(page).length, 1);
+});
+
+test('グラフは表示中の月の支出だけで描き、削除すると描き直す', () => {
+  const page = openPage(new Map());
+  assert.strictEqual(page['chart-empty'].textContent, 'この月の支出はありません。');
+  submit(page, '750', '', '2026-12-10');
+  page.category.value = '娯楽';
+  submit(page, '250', '', '2026-12-11');
+  const bars = () => page.chart.children.map((li) => [li.children[0].textContent, li.children[1].textContent]);
+  assert.deepStrictEqual(bars(), [['食費', '750円（75%）'], ['娯楽', '250円（25%）']]);
+  assert.strictEqual(page.chart.children[0].children[2].children[0].style.width, '75%');
+
+  clickDelete(rows(page)[0]); // 娯楽を削除
+  assert.deepStrictEqual(bars(), [['食費', '750円（100%）']]);
+  page['next-month'].listeners.click();
+  assert.strictEqual(page.chart.children.length, 0);
 });
 
 test('壊れた保存データは上書きしない', () => {

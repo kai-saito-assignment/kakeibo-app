@@ -110,11 +110,28 @@ function totalsOf(records) {
   return { income, expense, balance: income - expense };
 }
 
+// 支出をカテゴリごとに足して、金額の大きい順に並べる。share は全体に占める割合（%）
+function expenseByCategory(records) {
+  const expenses = records.filter((r) => r.type === 'expense');
+  const total = totalsOf(expenses).expense;
+  return CATEGORIES.expense
+    .map((category) => {
+      const amount = totalsOf(expenses.filter((r) => r.category === category)).expense;
+      return { category, amount, share: total ? (amount / total) * 100 : 0 };
+    })
+    .filter((item) => item.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+}
+
+function formatShare(share) {
+  return share < 1 ? '1%未満' : `${Math.round(share)}%`;
+}
+
 function formatYen(amount) {
   return `${amount.toLocaleString('ja-JP')}円`;
 }
 
 // 自動テスト（Node.js）から使えるようにする。ブラウザでは何もしない
 if (typeof module !== 'undefined') {
-  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen };
+  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen, expenseByCategory, formatShare };
 }
