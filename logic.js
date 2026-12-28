@@ -131,6 +131,30 @@ function formatYen(amount) {
   return `${amount.toLocaleString('ja-JP')}円`;
 }
 
+// その月の1日から月末までの、日ごとの支出の合計
+function dailyExpenses(records, month) {
+  const [y, m] = month.split('-').map(Number);
+  const totals = Array(new Date(y, m, 0).getDate()).fill(0);
+  for (const r of recordsOfMonth(records, month)) {
+    if (r.type === 'expense') totals[Number(r.date.slice(8)) - 1] += r.amount;
+  }
+  return totals;
+}
+
+// 切りのよい数に切り上げる（目盛りの上限に使う）
+function roundUp(value) {
+  const unit = 10 ** Math.floor(Math.log10(value));
+  return [1, 1.5, 2, 3, 5, 7.5, 10].find((step) => step * unit >= value) * unit;
+}
+
+// 縦の目盛りの上限。家賃のように飛び抜けた日があるときは、他の日が見える高さにする
+function axisTop(values) {
+  const used = values.filter((v) => v > 0).sort((a, b) => b - a);
+  if (used.length === 0) return 1000;
+  const typical = used[Math.floor(used.length * 0.1)]; // 上から1割の位置の金額
+  return roundUp(used[0] > typical * 2 ? typical : used[0]);
+}
+
 // 円グラフの項目を作る。7種類以上あるときは、上位5つと「残り」にまとめる
 function pieItems(byCategory) {
   if (byCategory.length <= 6) return byCategory;
@@ -164,5 +188,5 @@ function formatDiff(now, previous) {
 
 // 自動テスト（Node.js）から使えるようにする。ブラウザでは何もしない
 if (typeof module !== 'undefined') {
-  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen, expenseByCategory, formatShare, formatDiff, pieItems, pieGradient };
+  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen, expenseByCategory, formatShare, formatDiff, pieItems, pieGradient, dailyExpenses, roundUp, axisTop };
 }

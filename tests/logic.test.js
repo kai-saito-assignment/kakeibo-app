@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { validateInput, parseRecords, parseAmount, sortForList, formatAmount, shiftMonth, totalsOf, expenseByCategory, formatShare, pieItems, pieGradient } = require('../logic.js');
+const { validateInput, parseRecords, parseAmount, sortForList, formatAmount, shiftMonth, totalsOf, expenseByCategory, formatShare, pieItems, pieGradient, dailyExpenses, axisTop } = require('../logic.js');
 
 // すべて架空のデータ
 const input = { type: 'expense', date: '2026-12-28', amount: '800', category: '食費', memo: '架空のランチ' };
@@ -75,6 +75,19 @@ test('円グラフの色の指定を作る', () => {
     pieGradient([{ category: '食費', share: 100 }], { 食費: 'red' }),
     'conic-gradient(red 0% 100%, #fff 100% 100%)',
   );
+});
+
+test('日ごとの支出は月の日数分で、収入は含めない', () => {
+  const r = (type, date, amount) => ({ type, date, amount });
+  const days = dailyExpenses([r('expense', '2027-02-01', 100), r('expense', '2027-02-01', 50), r('income', '2027-02-02', 999)], '2027-02');
+  assert.strictEqual(days.length, 28);
+  assert.deepStrictEqual(days.slice(0, 2), [150, 0]);
+});
+
+test('飛び抜けた日があるときは、目盛りを他の日に合わせる', () => {
+  assert.strictEqual(axisTop([65000, ...Array(10).fill(11200)]), 15000);
+  assert.strictEqual(axisTop([800, 900]), 1000);
+  assert.strictEqual(axisTop([0]), 1000);
 });
 
 test('保存データがなければ空の一覧、壊れていれば null', () => {

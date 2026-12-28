@@ -190,6 +190,59 @@ h2 {
   margin-left: auto;
 }
 
+.day-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  font-size: 0.85rem;
+}
+
+.swatch.now {
+  background: #257de0;
+}
+
+.swatch.previous {
+  height: 3px;
+  margin-left: 12px;
+  background: #f47230;
+}
+
+#day-chart svg {
+  display: block;
+  width: 100%;
+}
+
+#day-chart text {
+  font-size: 10px;
+  fill: #666;
+}
+
+.grid {
+  stroke: #e2e2e2;
+}
+
+.day-bar {
+  fill: #257de0;
+}
+
+.day-line {
+  fill: none;
+  stroke: #f47230;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.day-hit {
+  fill: transparent;
+}
+
+#day-detail,
+#day-note {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+}
+
 #list {
   margin: 0;
   padding: 0;

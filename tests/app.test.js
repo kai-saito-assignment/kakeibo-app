@@ -33,6 +33,7 @@ function openPage(storage, answer = true) {
     document: {
       getElementById: (id) => elements[id],
       createElement: fakeElement,
+      createElementNS: (_, tag) => Object.assign(fakeElement(), { tag }),
     },
     localStorage: {
       getItem: (key) => storage.get(key) ?? null,
@@ -155,6 +156,22 @@ test('月ごとの合計と一覧が出て、月を切り替えられる', () =>
   assert.strictEqual(page['month-label'].textContent, '2026年11月');
   assert.deepStrictEqual(totals(), ['0円', '300円', '-300円']);
   assert.strictEqual(rows(page).length, 1);
+});
+
+test('日ごとのグラフは今月を棒、先月を線にして、押すと金額が出る', () => {
+  const page = openPage(new Map());
+  submit(page, '65000', '', '2026-11-01');
+  submit(page, '800', '', '2026-12-03');
+  const parts = () => page['day-chart'].children[0].children;
+  const of = (tag) => parts().filter((p) => p.tag === tag);
+  assert.strictEqual(of('polyline').length, 1);
+  assert.strictEqual(parts().filter((p) => p.class === 'day-bar').length, 1);
+  parts().filter((p) => p.class === 'day-hit')[2].listeners.click();
+  assert.strictEqual(page['day-detail'].textContent, '3日: 今月 800円 ／ 先月 0円');
+
+  page['prev-month'].listeners.click(); // 11月の前の月は記録がない
+  assert.strictEqual(of('polyline').length, 0);
+  assert.strictEqual(page['day-note'].textContent, '先月の支出の記録はありません。');
 });
 
 test('先月比を表示し、先月の記録がなければそう表示する', () => {
