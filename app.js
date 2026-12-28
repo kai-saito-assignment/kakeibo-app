@@ -6,6 +6,9 @@ const BROKEN_MESSAGE = '保存データを読み込めません。上書きを�
 
 const $ = (id) => document.getElementById(id);
 
+// 編集している記録の番号。新しく追加するときは null
+let editingId = null;
+
 function selectedType() {
   return $('type-income').checked ? 'income' : 'expense';
 }
@@ -30,11 +33,54 @@ function createText(tag, className, text) {
   return element;
 }
 
+// フォームを「追加」と「編集」で切り替える
+function setEditing(id) {
+  editingId = id;
+  $('form-title').textContent = id === null ? '記録を追加' : '記録を編集';
+  $('submit').textContent = id === null ? '記録する' : '更新する';
+  $('cancel').hidden = id === null;
+}
+
+function setType(type) {
+  $('type-expense').checked = type === 'expense';
+  $('type-income').checked = type === 'income';
+  showCategories();
+}
+
+// 編集をやめて、空の追加フォームに戻す
+function resetForm() {
+  setEditing(null);
+  setType('expense');
+  $('date').value = toDateString(new Date());
+  $('amount').value = '';
+  $('memo').value = '';
+  $('error').textContent = '';
+}
+
+// 記録の内容を入力欄に入れる
+function handleEdit(record) {
+  setEditing(record.id);
+  setType(record.type);
+  $('date').value = record.date;
+  $('amount').value = String(record.amount);
+  $('category').value = record.category;
+  $('memo').value = record.memo;
+  $('error').textContent = '';
+  $('message').textContent = '';
+  $('list-message').textContent = '';
+  $('form').scrollIntoView();
+}
+
 // 一覧の1行分を作る
 function createRow(record) {
-  const button = createText('button', 'delete', '削除');
-  button.type = 'button';
-  button.addEventListener('click', () => handleDelete(record));
+  const editButton = createText('button', 'edit', '編集');
+  editButton.type = 'button';
+  editButton.addEventListener('click', () => handleEdit(record));
+  const deleteButton = createText('button', 'delete', '削除');
+  deleteButton.type = 'button';
+  deleteButton.addEventListener('click', () => handleDelete(record));
+  const actions = createText('div', 'actions', '');
+  actions.append(editButton, deleteButton);
 
   const row = document.createElement('li');
   row.append(
@@ -42,7 +88,7 @@ function createRow(record) {
     createText('span', 'category', record.category),
     createText('span', `amount ${record.type}`, formatAmount(record)),
     createText('span', 'memo', record.memo),
-    button,
+    actions,
   );
   return row;
 }
@@ -91,6 +137,7 @@ function handleDelete(record) {
     $('list-error').textContent = '削除できませんでした。ブラウザの設定を確認してください。';
     return;
   }
+  if (editingId === record.id) resetForm();
   $('list-message').textContent = '削除しました。';
   showSaved(rest);
 }
@@ -100,7 +147,8 @@ function handleSubmit(event) {
   $('message').textContent = '';
   $('list-message').textContent = '';
 
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  // 編集のときは、番号を変えない
+  const id = editingId ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const { errors, record } = validateInput(
     {
       type: selectedType(),
@@ -120,14 +168,32 @@ function handleSubmit(event) {
     showSaved(records);
     return;
   }
-  records.push(record);
+  const isEdit = editingId !== null;
+  if (isEdit) {
+    const index = records.findIndex((r) => r.id === editingId);
+    if (index === -1) {
+      // 別のタブで削除されていた場合
+      resetForm();
+      $('error').textContent = '編集していた記録は、すでに削除されています。';
+      showSaved(records);
+      return;
+    }
+    records[index] = record;
+  } else {
+    records.push(record);
+  }
   if (!saveRecords(records)) {
     $('error').textContent = '保存できませんでした。ブラウザの空き容量や設定を確認してください。';
     return;
   }
-  $('message').textContent = '記録しました。';
-  $('amount').value = '';
-  $('memo').value = '';
+  if (isEdit) {
+    resetForm();
+    $('message').textContent = '更新しました。';
+  } else {
+    $('message').textContent = '記録しました。';
+    $('amount').value = '';
+    $('memo').value = '';
+  }
   showSaved(records);
 }
 
@@ -135,5 +201,6 @@ $('date').value = toDateString(new Date());
 $('type-expense').addEventListener('change', showCategories);
 $('type-income').addEventListener('change', showCategories);
 $('form').addEventListener('submit', handleSubmit);
+$('cancel').addEventListener('click', resetForm);
 showCategories();
 showSaved(loadRecords());

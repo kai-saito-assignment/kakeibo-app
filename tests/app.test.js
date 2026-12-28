@@ -11,6 +11,7 @@ function fakeElement() {
   return {
     value: '', textContent: '', checked: false, disabled: false, listeners: {},
     addEventListener(name, fn) { this.listeners[name] = fn; },
+    scrollIntoView() {},
     children: [],
     append(...items) { this.children.push(...items); },
     replaceChildren(...items) { this.children = items; },
@@ -48,7 +49,9 @@ function submit(page, amount, memo) {
 const TAG = '<img src=x onerror=alert(1)>';
 const rows = (page) => page.list.children;
 const textOf = (row) => row.children.map((c) => c.textContent).join(' ');
-const clickDelete = (row) => row.children.at(-1).listeners.click();
+const clickEdit = (row) => row.children.at(-1).children[0].listeners.click();
+const clickDelete = (row) => row.children.at(-1).children[1].listeners.click();
+const saved = (storage) => JSON.parse(storage.get('kakeibo.records.v1'));
 
 test('タグを入力しても、ただの文字として表示される', () => {
   const page = openPage(new Map());
@@ -81,6 +84,51 @@ test('確認でキャンセルすると削除しない', () => {
   submit(page, '100', '');
   clickDelete(rows(page)[0]);
   assert.strictEqual(openPage(storage).count.textContent, '保存されている記録: 1件');
+});
+
+test('編集すると、件数と番号はそのままで内容が変わる', () => {
+  const storage = new Map();
+  const page = openPage(storage);
+  submit(page, '100', '直す前');
+  const { id } = saved(storage)[0];
+  clickEdit(rows(page)[0]);
+  assert.strictEqual(page.amount.value, '100');
+  assert.strictEqual(page.submit.textContent, '更新する');
+  submit(page, '150', '直した後');
+  assert.strictEqual(saved(storage).length, 1);
+  assert.deepStrictEqual([saved(storage)[0].id, saved(storage)[0].amount, saved(storage)[0].memo], [id, 150, '直した後']);
+  assert.strictEqual(page.submit.textContent, '記録する');
+});
+
+test('編集をキャンセルすると何も変わらず、次の入力は新しい記録になる', () => {
+  const storage = new Map();
+  const page = openPage(storage);
+  submit(page, '100', 'そのまま');
+  clickEdit(rows(page)[0]);
+  page.cancel.listeners.click();
+  assert.strictEqual(page.amount.value, '');
+  submit(page, '200', '追加');
+  assert.deepStrictEqual(saved(storage).map((r) => r.amount), [100, 200]);
+});
+
+test('編集中の入力が正しくなければ、元の記録は変わらない', () => {
+  const storage = new Map();
+  const page = openPage(storage);
+  submit(page, '100', '');
+  clickEdit(rows(page)[0]);
+  submit(page, '0', '');
+  assert.strictEqual(saved(storage)[0].amount, 100);
+  assert.strictEqual(page.submit.textContent, '更新する');
+});
+
+test('編集中の記録を削除すると、追加フォームに戻る', () => {
+  const storage = new Map();
+  const page = openPage(storage);
+  submit(page, '100', '');
+  clickEdit(rows(page)[0]);
+  clickDelete(rows(page)[0]);
+  assert.strictEqual(page.submit.textContent, '記録する');
+  assert.strictEqual(saved(storage).length, 0);
 });
 
 test('壊れた保存データは上書きしない', () => {
