@@ -184,14 +184,16 @@ test('グラフは表示中の月の支出だけで描き、削除すると描�
   submit(page, '750', '', '2026-12-10');
   page.category.value = '娯楽';
   submit(page, '250', '', '2026-12-11');
-  const bars = () => page.chart.children.map((li) => [li.children[0].textContent, li.children[1].textContent]);
-  assert.deepStrictEqual(bars(), [['食費', '750円（75%）'], ['娯楽', '250円（25%）']]);
-  assert.strictEqual(page.chart.children[0].children[2].children[0].style.width, '75%');
+  const legend = () => page.chart.children.map((li) => [li.children[1].textContent, li.children[2].textContent]);
+  assert.deepStrictEqual(legend(), [['食費', '750円（75%）'], ['娯楽', '250円（25%）']]);
+  assert.match(page.pie.style.background, /^conic-gradient\(#f47230 0% /);
+  assert.strictEqual(page.pie['aria-label'], '支出の割合: 食費 75%、娯楽 25%');
 
   clickDelete(rows(page)[0]); // 娯楽を削除
-  assert.deepStrictEqual(bars(), [['食費', '750円（100%）']]);
+  assert.deepStrictEqual(legend(), [['食費', '750円（100%）']]);
   page['next-month'].listeners.click();
   assert.strictEqual(page.chart.children.length, 0);
+  assert.strictEqual(page.pie.hidden, true);
 });
 
 test('タブで画面を切り替え、編集は入力画面に移って更新後に home へ戻る', () => {

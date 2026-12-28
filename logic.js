@@ -131,6 +131,27 @@ function formatYen(amount) {
   return `${amount.toLocaleString('ja-JP')}円`;
 }
 
+// 円グラフの項目を作る。7種類以上あるときは、上位5つと「残り」にまとめる
+function pieItems(byCategory) {
+  if (byCategory.length <= 6) return byCategory;
+  const rest = byCategory.slice(5);
+  const sum = (key) => rest.reduce((total, item) => total + item[key], 0);
+  return [...byCategory.slice(0, 5), { category: '残り', amount: sum('amount'), share: sum('share') }];
+}
+
+// 円グラフを描くための CSS（conic-gradient）を作る。項目の間は白いすき間にする
+function pieGradient(items, colors) {
+  let start = 0;
+  const parts = items.map((item) => {
+    const end = start + item.share;
+    const gap = items.length > 1 ? Math.min(0.6, item.share / 2) : 0;
+    const part = `${colors[item.category]} ${start}% ${end - gap}%, #fff ${end - gap}% ${end}%`;
+    start = end;
+    return part;
+  });
+  return `conic-gradient(${parts.join(', ')})`;
+}
+
 // 先月との差を「▲ +1,000円（+5.0%）」の形にする。direction は増減の向き
 function formatDiff(now, previous) {
   const diff = now - previous;
@@ -143,5 +164,5 @@ function formatDiff(now, previous) {
 
 // 自動テスト（Node.js）から使えるようにする。ブラウザでは何もしない
 if (typeof module !== 'undefined') {
-  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen, expenseByCategory, formatShare, formatDiff };
+  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen, expenseByCategory, formatShare, formatDiff, pieItems, pieGradient };
 }

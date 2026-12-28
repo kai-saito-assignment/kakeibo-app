@@ -6,6 +6,20 @@ const BROKEN_MESSAGE = '保存データを読み込めません。上書きを�
 
 const $ = (id) => document.getElementById(id);
 
+// 円グラフの色。カテゴリごとに決めておき、順位が変わっても色は変えない
+const COLORS = {
+  住居: '#257de0',
+  食費: '#f47230',
+  水道光熱: '#00b894',
+  娯楽: '#f2a600',
+  交通費: '#ee7fac',
+  日用品: '#008a17',
+  通信: '#6a4ce2',
+  医療: '#ec4647',
+  その他: '#878787',
+  残り: '#c2c2c2',
+};
+
 // 編集している記録の番号。新しく追加するときは null
 let editingId = null;
 // 画面に表示している月（「2026-12」の形）。最初は今月
@@ -112,20 +126,27 @@ function createRow(record) {
   return row;
 }
 
-// グラフの1本分を作る（カテゴリ名・金額と割合・棒）
-function createBar(item) {
-  const fill = createText('div', 'bar-fill', '');
-  fill.style.width = `${item.share}%`; // 棒の長さ
-  const track = createText('div', 'bar-track', '');
-  track.append(fill);
+// 凡例（色の見本・カテゴリ名・金額と割合）の1行を作る
+function createLegendRow(item) {
+  const swatch = createText('span', 'swatch', '');
+  swatch.style.background = COLORS[item.category];
 
   const row = document.createElement('li');
   row.append(
-    createText('span', 'bar-name', item.category),
-    createText('span', 'bar-value', `${formatYen(item.amount)}（${formatShare(item.share)}）`),
-    track,
+    swatch,
+    createText('span', 'legend-name', item.category),
+    createText('span', 'legend-value', `${formatYen(item.amount)}（${formatShare(item.share)}）`),
   );
   return row;
+}
+
+function showPie(items) {
+  $('chart-empty').textContent = items.length ? '' : 'この月の支出はありません。';
+  $('pie').hidden = items.length === 0;
+  $('pie').style.background = items.length ? pieGradient(items, COLORS) : '';
+  const summary = items.map((item) => `${item.category} ${formatShare(item.share)}`).join('、');
+  $('pie').setAttribute('aria-label', `支出の割合: ${summary}`);
+  $('chart').replaceChildren(...items.map(createLegendRow));
 }
 
 // 先月比を表示する。支出は増えると悪い、収入と残高は増えると良い
@@ -180,9 +201,7 @@ function showSaved(records) {
   for (const key of ['expense', 'income', 'balance']) {
     showDiff(key, totals[key], previousTotals[key], previous.length > 0);
   }
-  const byCategory = expenseByCategory(monthly);
-  $('chart').replaceChildren(...byCategory.map(createBar));
-  $('chart-empty').textContent = byCategory.length ? '' : 'この月の支出はありません。';
+  showPie(pieItems(expenseByCategory(monthly)));
   $('count').textContent = `この月の記録: ${monthly.length}件`;
   $('list').replaceChildren(...sortForList(monthly).map(createRow));
 }

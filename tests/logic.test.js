@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { validateInput, parseRecords, parseAmount, sortForList, formatAmount, shiftMonth, totalsOf, expenseByCategory, formatShare } = require('../logic.js');
+const { validateInput, parseRecords, parseAmount, sortForList, formatAmount, shiftMonth, totalsOf, expenseByCategory, formatShare, pieItems, pieGradient } = require('../logic.js');
 
 // すべて架空のデータ
 const input = { type: 'expense', date: '2026-12-28', amount: '800', category: '食費', memo: '架空のランチ' };
@@ -60,6 +60,21 @@ test('カテゴリ別は支出だけを足して、大きい順にする', () =>
     { category: '娯楽', amount: 100, share: 25 },
   ]);
   assert.strictEqual(formatShare(0.4), '1%未満');
+});
+
+test('円グラフは7種類以上なら上位5つと残りにまとめる', () => {
+  const items = (n) => Array.from({ length: n }, (_, i) => ({ category: `c${i}`, amount: 10, share: 100 / n }));
+  assert.strictEqual(pieItems(items(6)).length, 6);
+  const result = pieItems(items(8));
+  assert.strictEqual(result.length, 6);
+  assert.deepStrictEqual([result[5].category, result[5].amount, result[5].share], ['残り', 30, 37.5]);
+});
+
+test('円グラフの色の指定を作る', () => {
+  assert.strictEqual(
+    pieGradient([{ category: '食費', share: 100 }], { 食費: 'red' }),
+    'conic-gradient(red 0% 100%, #fff 100% 100%)',
+  );
 });
 
 test('保存データがなければ空の一覧、壊れていれば null', () => {
