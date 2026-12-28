@@ -1,3 +1,15 @@
+/*
+  【style.css】見た目
+  書き方:  選ぶ相手 { 項目: 値; }
+    button   → タグの名前で選ぶ
+    .card    → class="card" の部品
+    #list    → id="list" の部品
+  よく出る項目:
+    margin = 外側の余白、padding = 内側の余白、gap = 並んだ部品の間
+    display: flex = 横に並べる、display: grid = 表のように並べる
+  px は画面の点の数、rem は標準の文字の大きさを 1 とした単位
+*/
+
 /* 色はここでまとめて決める */
 :root {
   --bg: #fff6ec;
@@ -11,6 +23,7 @@
   --shadow: 0 2px 10px rgba(122, 74, 30, 0.08);
 }
 
+/* ---------- 全体の土台 ---------- */
 * {
   box-sizing: border-box;
 }
@@ -27,6 +40,7 @@ body {
   background: var(--bg);
 }
 
+/* ---------- ヘッダー（タイトル・タブ・月とフィルター） ---------- */
 /* 下に固定したタブに隠れないように、下を広めに空ける */
 main {
   max-width: 520px;
@@ -109,6 +123,7 @@ h2 {
   flex: 1;
 }
 
+/* ---------- 白いカード（枠）と、入力欄・ボタン ---------- */
 .card {
   min-width: 0;
   margin-bottom: 12px;
@@ -184,6 +199,7 @@ button:disabled {
   display: none;
 }
 
+/* ---------- 入力画面とサンプルのお知らせ ---------- */
 #screen-input {
   max-width: 480px;
   margin: 0 auto;
@@ -212,6 +228,7 @@ button:disabled {
   border: 1px solid #dcc3ab;
 }
 
+/* ---------- KPI（残高・支出・収入） ---------- */
 .kpis {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -275,6 +292,7 @@ button:disabled {
   color: #b00020;
 }
 
+/* ---------- 円グラフ ---------- */
 #chart,
 #compare {
   margin: 0;
@@ -333,6 +351,7 @@ button:disabled {
   margin-left: auto;
 }
 
+/* ---------- 凡例（色の説明）とカテゴリ別の先月比 ---------- */
 .card-head {
   display: flex;
   flex-wrap: wrap;
@@ -395,6 +414,7 @@ button:disabled {
   white-space: nowrap;
 }
 
+/* ---------- 日ごとのグラフ ---------- */
 #day-chart {
   overflow-x: auto;
 }
@@ -433,6 +453,7 @@ button:disabled {
   font-size: 0.8rem;
 }
 
+/* ---------- ここから下は、幅が広い画面だけの指定（メディアクエリ） ---------- */
 /* パソコン: タブ・月・フィルターを1行にして、グラフを横に並べる */
 @media (min-width: 900px) {
   main {
@@ -555,6 +576,7 @@ button:disabled {
   }
 }
 
+/* ---------- 記録の一覧 ---------- */
 #list {
   margin: 0;
   padding: 0;

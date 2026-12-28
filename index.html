@@ -1,13 +1,20 @@
 <!DOCTYPE html>
+<!--
+  【index.html】画面の骨組み
+  HTML は <タグ> で部品を書きます。id="名前" は JavaScript が部品を探すときの名札、
+  class="名前" は CSS で見た目をまとめて指定するときの名札です。
+-->
 <html lang="ja">
 <head>
+  <!-- head は画面に出ない設定。viewport はスマホの画面幅に合わせる指定 -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>家計簿</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <main>
+    <!-- ヘッダー: タイトル、画面の切り替えタブ、月とカテゴリの選択 -->
     <header id="top">
       <h1>家計簿</h1>
       <nav class="tabs" id="tabs">
@@ -25,12 +32,15 @@
       </div>
     </header>
 
+    <!-- ========== home 画面（見る画面） ========== -->
     <div id="screen-home">
+      <!-- サンプル表示中のお知らせ（hidden は「最初は隠す」） -->
       <section class="card sample" id="sample-notice" hidden>
         <p>サンプルデータ（架空）を表示しています。</p>
         <button type="button" id="clear-sample">サンプルを消す</button>
       </section>
 
+      <!-- KPI: 残高・支出・収入の大きな数字。中身は app.js が入れる -->
       <section class="kpis">
         <div class="card kpi balance">
           <p class="kpi-label">残高</p>
@@ -49,6 +59,7 @@
         </div>
       </section>
 
+      <!-- グラフ3つ: 円グラフ、先月比、日ごと -->
       <div class="charts">
         <section class="card">
           <h2 id="pie-title">カテゴリ別の支出</h2>
@@ -80,6 +91,7 @@
       </div>
 
       <section class="card">
+        <!-- 記録の一覧。行は app.js の createRow が作る -->
         <h2>記録の一覧</h2>
         <p id="count"></p>
         <p id="list-error" class="error" role="alert"></p>
@@ -88,6 +100,7 @@
       </section>
     </div>
 
+    <!-- ========== 入力画面（記録する画面） ========== -->
     <div id="screen-input" hidden>
       <form id="form" class="card" novalidate>
         <h2 id="form-title">記録を追加</h2>
@@ -116,8 +129,12 @@
       </form>
     </div>
   </main>
-  <script src="logic.js"></script>
-  <script src="sample.js"></script>
-  <script src="app.js"></script>
+  <!-- JavaScript の読み込み。上から順に読むので、道具を先、app.js を最後にする -->
+  <script src="js/logic.js"></script>
+  <script src="js/sample.js"></script>
+  <script src="js/dom.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

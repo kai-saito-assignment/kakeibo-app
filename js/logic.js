@@ -1,13 +1,24 @@
-// 計算と入力チェック。画面には触りません。
+// 【logic.js】計算と入力チェック。画面には触らない
+// 画面と分けておくと、計算が正しいかを自動テストで確かめられる。
+//
+// 記録1件の形:
+// { id: '番号', type: 'expense', date: '2026-12-28', amount: 800, category: '食費', memo: 'ランチ' }
+// （{ } は「オブジェクト」= 名前と値の組、[ ] は「配列」= 順番のある一覧）
 
+// カテゴリの一覧。支出（expense）と収入（income）で分ける
 const CATEGORIES = {
   expense: ['食費', '日用品', '交通費', '住居', '水道光熱', '通信', '娯楽', '医療', 'その他'],
   income: ['給与', '副収入', 'お小遣い', 'その他'],
 };
+
+// 入力できる金額の上限
 const MAX_AMOUNT = 999999999;
+
+// メモの文字数の上限
 const MAX_MEMO = 100;
 
-// 日付を「2026-12-28」の形にする
+// 日付を「2026-12-28」の形の文字にする。
+// getMonth は 0 から始まるので +1 する。padStart(2, '0') は 1 を「01」にする。
 function toDateString(date) {
   const y = String(date.getFullYear()).padStart(4, '0');
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -15,19 +26,21 @@ function toDateString(date) {
   return `${y}-${m}-${d}`;
 }
 
-// 実際にある日付かどうか（2月30日などは不可）
+// 実際にある日付かどうか（2月30日などは不可）。
+// /^\d{4}-\d{2}-\d{2}$/ は「正規表現」で、「数字4つ-数字2つ-数字2つ」という形を表す。
 function isValidDate(text) {
   if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
   const [y, m, d] = text.split('-').map(Number);
   return toDateString(new Date(y, m - 1, d)) === text;
 }
 
-// 全角の数字やカンマが入っていても読めるようにする。数でなければ NaN
+// 金額の文字を数にする。全角の数字やカンマも読める。数でなければ NaN（数ではない）
 function parseAmount(text) {
   const normalized = String(text).normalize('NFKC').replace(/,/g, '').trim();
   return /^\d+$/.test(normalized) ? Number(normalized) : NaN;
 }
 
+// 保存されていた1件が、正しい記録の形かを確かめる
 function isValidRecord(r) {
   return (
     r !== null &&
@@ -44,7 +57,8 @@ function isValidRecord(r) {
   );
 }
 
-// 入力欄の文字を確かめて、記録の形にする
+// 入力欄の文字を確かめて、記録の形にする。
+// 問題があれば errors に理由を入れ、record は null にする。
 function validateInput(input, id) {
   const record = {
     id,
@@ -65,7 +79,7 @@ function validateInput(input, id) {
   return errors.length ? { errors, record: null } : { errors, record };
 }
 
-// 保存されている文字を記録の一覧に戻す。壊れていたら null
+// 保存されている文字を、記録の一覧に戻す。壊れていたら null
 function parseRecords(text) {
   if (text === null) return [];
   try {
@@ -82,27 +96,30 @@ function formatAmount(r) {
   return `${sign}${r.amount.toLocaleString('ja-JP')}円`;
 }
 
-// 新しい日付が上。同じ日付なら、後から記録したものが上
+// 一覧の並び順。新しい日付が上。同じ日付なら、後から記録したものが上
 function sortForList(records) {
   return [...records].reverse().sort((a, b) => b.date.localeCompare(a.date));
 }
 
-// 「2026-12」の形の月を、delta か月ずらす
+// 「2026-12」の形の月を、delta か月ずらす（-1 なら前の月）
 function shiftMonth(month, delta) {
   const [y, m] = month.split('-').map(Number);
   return toDateString(new Date(y, m - 1 + delta, 1)).slice(0, 7);
 }
 
+// 「2026-12」を「2026年12月」にする
 function formatMonth(month) {
   const [y, m] = month.split('-').map(Number);
   return `${y}年${m}月`;
 }
 
+// 指定した月の記録だけを取り出す
 function recordsOfMonth(records, month) {
   return records.filter((r) => r.date.startsWith(`${month}-`));
 }
 
-// 収入・支出・残高（収入−支出）の合計
+// 収入・支出・残高（収入−支出）の合計。
+// reduce は「一覧を順に足し合わせる」命令。
 function totalsOf(records) {
   const sum = (type) => records.filter((r) => r.type === type).reduce((total, r) => total + r.amount, 0);
   const income = sum('income');
@@ -123,10 +140,12 @@ function expenseByCategory(records) {
     .sort((a, b) => b.amount - a.amount);
 }
 
+// 割合を「25%」の形にする
 function formatShare(share) {
   return share < 1 ? '1%未満' : `${Math.round(share)}%`;
 }
 
+// 金額を「1,200円」の形にする
 function formatYen(amount) {
   return `${amount.toLocaleString('ja-JP')}円`;
 }
@@ -136,7 +155,7 @@ function filterByCategory(records, category) {
   return category ? records.filter((r) => r.type === 'expense' && r.category === category) : records;
 }
 
-// 1つ選んだときの円グラフは「選んだカテゴリ」と「ほかの支出」の2つにする
+// カテゴリを1つ選んだときの円グラフは「選んだカテゴリ」と「ほかの支出」の2つにする
 function compareItems(byCategory, category) {
   const total = byCategory.reduce((sum, item) => sum + item.amount, 0);
   if (total === 0) return [];
@@ -154,7 +173,8 @@ function categoryCompare(now, previous) {
     .sort((a, b) => b.now - a.now || b.previous - a.previous);
 }
 
-// その月の1日から月末までの、日ごとの支出の合計
+// その月の1日から月末までの、日ごとの支出の合計。
+// 一覧の番号は0から始まるので、1日は [0] に入る。
 function dailyExpenses(records, month) {
   const [y, m] = month.split('-').map(Number);
   const totals = Array(new Date(y, m, 0).getDate()).fill(0);
@@ -170,7 +190,7 @@ function roundUp(value) {
   return [1, 1.5, 2, 3, 5, 7.5, 10].find((step) => step * unit >= value) * unit;
 }
 
-// 縦の目盛りの上限。家賃のように飛び抜けた日があるときは、他の日が見える高さにする
+// グラフの縦の目盛りの上限。家賃のように飛び抜けた日があるときは、ほかの日が見える高さにする
 function axisTop(values) {
   const used = values.filter((v) => v > 0).sort((a, b) => b - a);
   if (used.length === 0) return 1000;
@@ -186,7 +206,8 @@ function pieItems(byCategory) {
   return [...byCategory.slice(0, 5), { category: '残り', amount: sum('amount'), share: sum('share') }];
 }
 
-// 円グラフを描くための CSS（conic-gradient）を作る。項目の間は白いすき間にする
+// 円グラフを描くための CSS（conic-gradient = 扇形の色分け）の文字を作る。
+// 項目の間は白いすき間にする。
 function pieGradient(items, colors) {
   let start = 0;
   const parts = items.map((item) => {

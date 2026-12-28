@@ -42,9 +42,8 @@ function openPage(storage, answer = true, firstVisit = false) {
       setItem: (key, value) => storage.set(key, value),
     },
   });
-  vm.runInContext(read('logic.js'), context);
-  vm.runInContext(read('sample.js'), context);
-  vm.runInContext(read('app.js'), context);
+  // index.html の <script> と同じ順番で読み込む
+  for (const [, src] of read('index.html').matchAll(/<script src="([^"]+)"/g)) vm.runInContext(read(src), context);
   return elements;
 }
 
@@ -329,7 +328,7 @@ test('壊れた保存データは上書きしない', () => {
 });
 
 test('タグを解釈する書き方を使っていない', () => {
-  for (const name of ['app.js', 'logic.js', 'sample.js']) {
+  for (const name of ['js/app.js', 'js/charts.js', 'js/dom.js', 'js/storage.js', 'js/logic.js', 'js/sample.js']) {
     assert.doesNotMatch(read(name), /\.(inner|outer)HTML|insertAdjacentHTML|document\.write|eval\(/);
   }
 });

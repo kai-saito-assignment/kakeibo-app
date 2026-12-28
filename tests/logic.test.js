@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { validateInput, parseRecords, parseAmount, sortForList, formatAmount, shiftMonth, totalsOf, expenseByCategory, formatShare, pieItems, pieGradient, dailyExpenses, axisTop } = require('../logic.js');
+const { validateInput, parseRecords, parseAmount, sortForList, formatAmount, shiftMonth, totalsOf, expenseByCategory, formatShare, pieItems, pieGradient, dailyExpenses, axisTop } = require('../js/logic.js');
 
 // すべて架空のデータ
 const input = { type: 'expense', date: '2026-12-28', amount: '800', category: '食費', memo: '架空のランチ' };
@@ -91,7 +91,7 @@ test('飛び抜けた日があるときは、目盛りを他の日に合わせ�
 });
 
 test('サンプルは60件で、すべて入力ルールに合い、メモに架空と書いてある', () => {
-  const samples = require('../sample.js').sampleRecords();
+  const samples = require('../js/sample.js').sampleRecords();
   assert.strictEqual(samples.length, 60);
   assert.strictEqual(parseRecords(JSON.stringify(samples)).length, 60);
   assert.strictEqual(new Set(samples.map((r) => r.id)).size, 60);
