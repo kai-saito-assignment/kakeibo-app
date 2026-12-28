@@ -18,6 +18,7 @@ const COLORS = {
   医療: '#ec4647',
   その他: '#878787',
   残り: '#c2c2c2',
+  ほかの支出: '#c2c2c2',
 };
 
 // 編集している記録の番号。新しく追加するときは null
@@ -209,7 +210,10 @@ function showDays(now, previous) {
   now.forEach((v, i) => v > top && over.push(`${i + 1}日の今月 ${formatYen(v)}`));
   previous.forEach((v, i) => v > top && over.push(`${i + 1}日の先月 ${formatYen(v)}`));
   const notes = over.length ? [`目盛りを超えた分: ${over.join('、')}`] : [];
-  if (!hasPrevious) notes.push('先月の支出の記録はありません。');
+  if (!hasPrevious) {
+    const name = $('filter').value;
+    notes.push(name ? `先月の${name}の支出はありません。` : '先月の支出の記録はありません。');
+  }
   $('day-note').textContent = notes.join(' ');
   $('day-detail').textContent = 'グラフを押すと、その日の金額が出ます。';
 }
@@ -259,15 +263,25 @@ function showSaved(records) {
   const monthly = recordsOfMonth(records, viewMonth);
   const totals = totalsOf(monthly);
   $('total-income').textContent = formatYen(totals.income);
-  $('total-expense').textContent = formatYen(totals.expense);
+  // カテゴリを選んだときは、支出のKPIとグラフをそのカテゴリにする（収入と残高は全体のまま）
+  const category = $('filter').value;
+  const expense = totalsOf(filterByCategory(monthly, category)).expense;
+  $('expense-label').textContent = category ? `${category}の支出` : '支出';
+  $('total-expense').textContent = formatYen(expense);
   $('total-balance').textContent = formatYen(totals.balance);
   const previous = recordsOfMonth(records, shiftMonth(viewMonth, -1));
   const previousTotals = totalsOf(previous);
-  for (const key of ['expense', 'income', 'balance']) {
+  const previousExpense = totalsOf(filterByCategory(previous, category)).expense;
+  showDiff('expense', expense, previousExpense, previous.length > 0);
+  for (const key of ['income', 'balance']) {
     showDiff(key, totals[key], previousTotals[key], previous.length > 0);
   }
-  showPie(pieItems(expenseByCategory(monthly)));
-  showDays(dailyExpenses(records, viewMonth), dailyExpenses(records, shiftMonth(viewMonth, -1)));
+  const byCategory = expenseByCategory(monthly);
+  $('pie-title').textContent = category ? `支出全体に占める${category}の割合` : 'カテゴリ別の支出';
+  showPie(category ? compareItems(byCategory, category) : pieItems(byCategory));
+  const filtered = filterByCategory(records, category);
+  $('day-title').textContent = category ? `日ごとの${category}の支出` : '日ごとの支出';
+  showDays(dailyExpenses(filtered, viewMonth), dailyExpenses(filtered, shiftMonth(viewMonth, -1)));
   $('count').textContent = `この月の記録: ${monthly.length}件`;
   $('list').replaceChildren(...sortForList(monthly).map(createRow));
 }
@@ -358,6 +372,17 @@ function handleSubmit(event) {
   viewMonth = record.date.slice(0, 7);
   showSaved(records);
 }
+
+// フィルターの選択肢を作る。先頭は「すべて」
+$('filter').replaceChildren(
+  ...['', ...CATEGORIES.expense].map((name) => {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name || 'すべて';
+    return option;
+  }),
+);
+$('filter').addEventListener('change', () => showSaved(loadRecords()));
 
 $('date').value = toDateString(new Date());
 $('type-expense').addEventListener('change', showCategories);

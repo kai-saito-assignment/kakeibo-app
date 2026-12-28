@@ -24,9 +24,14 @@
         </div>
       </section>
 
+      <section class="card">
+        <label for="filter" class="filter-label">カテゴリ（支出）</label>
+        <select id="filter"></select>
+      </section>
+
       <section class="card kpi">
         <div>
-          <p class="kpi-label">支出</p>
+          <p class="kpi-label" id="expense-label">支出</p>
           <p id="total-expense" class="kpi-value"></p>
         </div>
         <div class="kpi-compare">
@@ -56,14 +61,14 @@
       </section>
 
       <section class="card">
-        <h2>カテゴリ別の支出</h2>
+        <h2 id="pie-title">カテゴリ別の支出</h2>
         <p id="chart-empty"></p>
         <div id="pie" class="pie" role="img"></div>
         <ul id="chart"></ul>
       </section>
 
       <section class="card">
-        <h2>日ごとの支出</h2>
+        <h2 id="day-title">日ごとの支出</h2>
         <p class="day-legend">
           <span class="swatch now"></span>今月（棒）
           <span class="swatch previous"></span>先月（線）

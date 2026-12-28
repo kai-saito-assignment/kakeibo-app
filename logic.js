@@ -131,6 +131,20 @@ function formatYen(amount) {
   return `${amount.toLocaleString('ja-JP')}円`;
 }
 
+// 選んだカテゴリの支出だけにする。空の文字は「すべて」
+function filterByCategory(records, category) {
+  return category ? records.filter((r) => r.type === 'expense' && r.category === category) : records;
+}
+
+// 1つ選んだときの円グラフは「選んだカテゴリ」と「ほかの支出」の2つにする
+function compareItems(byCategory, category) {
+  const total = byCategory.reduce((sum, item) => sum + item.amount, 0);
+  if (total === 0) return [];
+  const amount = byCategory.find((item) => item.category === category)?.amount ?? 0;
+  const toItem = (name, value) => ({ category: name, amount: value, share: (value / total) * 100 });
+  return [toItem(category, amount), toItem('ほかの支出', total - amount)];
+}
+
 // その月の1日から月末までの、日ごとの支出の合計
 function dailyExpenses(records, month) {
   const [y, m] = month.split('-').map(Number);
@@ -188,5 +202,5 @@ function formatDiff(now, previous) {
 
 // 自動テスト（Node.js）から使えるようにする。ブラウザでは何もしない
 if (typeof module !== 'undefined') {
-  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen, expenseByCategory, formatShare, formatDiff, pieItems, pieGradient, dailyExpenses, roundUp, axisTop };
+  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen, expenseByCategory, formatShare, formatDiff, pieItems, pieGradient, dailyExpenses, roundUp, axisTop, filterByCategory, compareItems };
 }

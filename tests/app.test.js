@@ -158,6 +158,34 @@ test('月ごとの合計と一覧が出て、月を切り替えられる', () =>
   assert.strictEqual(rows(page).length, 1);
 });
 
+test('カテゴリを選ぶと支出のKPIとグラフが切り替わり、収入と残高は変わらない', () => {
+  const page = openPage(new Map());
+  submit(page, '300', '', '2026-11-05');
+  submit(page, '750', '', '2026-12-05');
+  page.category.value = '娯楽';
+  submit(page, '250', '', '2026-12-06');
+  const choose = (name) => {
+    page.filter.value = name;
+    page.filter.listeners.change();
+  };
+  const legend = () => page.chart.children.map((li) => li.children[1].textContent);
+  const bars = () => page['day-chart'].children[0].children.filter((p) => p.class === 'day-bar').length;
+
+  choose('食費');
+  assert.strictEqual(page['expense-label'].textContent, '食費の支出');
+  assert.strictEqual(page['total-expense'].textContent, '750円');
+  assert.strictEqual(page['diff-expense'].textContent, '▲ +450円（+150.0%）');
+  assert.strictEqual(page['total-balance'].textContent, '-1,000円');
+  assert.deepStrictEqual(legend(), ['食費', 'ほかの支出']);
+  assert.strictEqual(bars(), 1);
+  assert.strictEqual(rows(page).length, 2); // 一覧は全部のまま
+
+  choose('');
+  assert.strictEqual(page['total-expense'].textContent, '1,000円');
+  assert.deepStrictEqual(legend(), ['食費', '娯楽']);
+  assert.strictEqual(bars(), 2);
+});
+
 test('日ごとのグラフは今月を棒、先月を線にして、押すと金額が出る', () => {
   const page = openPage(new Map());
   submit(page, '65000', '', '2026-11-01');
