@@ -8,12 +8,22 @@
 </head>
 <body>
   <main>
-    <h1>家計簿</h1>
-
-    <nav class="tabs" id="tabs">
-      <button type="button" id="tab-home" aria-current="page">ホーム</button>
-      <button type="button" id="tab-input">入力</button>
-    </nav>
+    <header id="top">
+      <h1>家計簿</h1>
+      <nav class="tabs" id="tabs">
+        <button type="button" id="tab-home" aria-current="page">ホーム</button>
+        <button type="button" id="tab-input">入力</button>
+      </nav>
+      <div class="toolbar" id="toolbar">
+        <div class="month">
+          <button type="button" id="prev-month" aria-label="前の月">◀</button>
+          <h2 id="month-label"></h2>
+          <button type="button" id="next-month" aria-label="次の月">▶</button>
+        </div>
+        <label for="filter" class="filter-label">カテゴリ</label>
+        <select id="filter"></select>
+      </div>
+    </header>
 
     <div id="screen-home">
       <section class="card sample" id="sample-notice" hidden>
@@ -21,67 +31,53 @@
         <button type="button" id="clear-sample">サンプルを消す</button>
       </section>
 
-      <section class="card">
-        <div class="month">
-          <button type="button" id="prev-month" aria-label="前の月">◀</button>
-          <h2 id="month-label"></h2>
-          <button type="button" id="next-month" aria-label="次の月">▶</button>
-        </div>
-      </section>
-
-      <section class="card">
-        <label for="filter" class="filter-label">カテゴリ（支出）</label>
-        <select id="filter"></select>
-      </section>
-
-      <section class="card kpi">
-        <div>
-          <p class="kpi-label" id="expense-label">支出</p>
-          <p id="total-expense" class="kpi-value"></p>
-        </div>
-        <div class="kpi-compare">
-          <p class="kpi-label">先月比</p>
-          <p id="diff-expense"></p>
-        </div>
-      </section>
-      <section class="card kpi">
-        <div>
-          <p class="kpi-label">収入</p>
-          <p id="total-income" class="kpi-value"></p>
-        </div>
-        <div class="kpi-compare">
-          <p class="kpi-label">先月比</p>
-          <p id="diff-income"></p>
-        </div>
-      </section>
-      <section class="card kpi">
-        <div>
+      <section class="kpis">
+        <div class="card kpi balance">
           <p class="kpi-label">残高</p>
           <p id="total-balance" class="kpi-value"></p>
+          <p class="kpi-compare">先月比 <span id="diff-balance"></span></p>
         </div>
-        <div class="kpi-compare">
-          <p class="kpi-label">先月比</p>
-          <p id="diff-balance"></p>
+        <div class="card kpi ">
+          <p class="kpi-label" id="expense-label">支出</p>
+          <p id="total-expense" class="kpi-value"></p>
+          <p class="kpi-compare">先月比 <span id="diff-expense"></span></p>
+        </div>
+        <div class="card kpi ">
+          <p class="kpi-label">収入</p>
+          <p id="total-income" class="kpi-value"></p>
+          <p class="kpi-compare">先月比 <span id="diff-income"></span></p>
         </div>
       </section>
 
-      <section class="card">
-        <h2 id="pie-title">カテゴリ別の支出</h2>
-        <p id="chart-empty"></p>
-        <div id="pie" class="pie" role="img"></div>
-        <ul id="chart"></ul>
-      </section>
+      <div class="charts">
+        <section class="card">
+          <h2 id="pie-title">カテゴリ別の支出</h2>
+          <p id="chart-empty"></p>
+          <div class="pie-row">
+            <div id="pie" class="pie" role="img"></div>
+            <ul id="chart"></ul>
+          </div>
+        </section>
 
-      <section class="card">
-        <h2 id="day-title">日ごとの支出</h2>
-        <p class="day-legend">
-          <span class="swatch now"></span>今月（棒）
-          <span class="swatch previous"></span>先月（線）
-        </p>
-        <div id="day-chart"></div>
-        <p id="day-detail" role="status"></p>
-        <p id="day-note"></p>
-      </section>
+        <section class="card">
+          <div class="card-head">
+            <h2 id="compare-title">カテゴリ別の先月比</h2>
+            <p class="chart-legend"><span class="swatch now"></span>今月<span class="swatch before"></span>先月</p>
+          </div>
+          <p id="compare-note"></p>
+          <ul id="compare"></ul>
+        </section>
+
+        <section class="card wide">
+          <div class="card-head">
+            <h2 id="day-title">日ごとの支出</h2>
+            <p class="chart-legend"><span class="swatch now"></span>今月（棒）<span class="swatch previous"></span>先月（線）</p>
+          </div>
+          <div id="day-chart"></div>
+          <p id="day-detail" role="status"></p>
+          <p id="day-note"></p>
+        </section>
+      </div>
 
       <section class="card">
         <h2>記録の一覧</h2>

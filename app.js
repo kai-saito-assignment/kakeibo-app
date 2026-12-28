@@ -8,17 +8,17 @@ const $ = (id) => document.getElementById(id);
 
 // 円グラフの色。カテゴリごとに決めておき、順位が変わっても色は変えない
 const COLORS = {
-  住居: '#257de0',
-  食費: '#f47230',
-  水道光熱: '#00b894',
-  娯楽: '#f2a600',
-  交通費: '#ee7fac',
-  日用品: '#008a17',
-  通信: '#6a4ce2',
-  医療: '#ec4647',
-  その他: '#878787',
-  残り: '#c2c2c2',
-  ほかの支出: '#c2c2c2',
+  住居: '#b94e08',
+  食費: '#f28c28',
+  水道光熱: '#f6c250',
+  娯楽: '#d4483b',
+  交通費: '#e98ba0',
+  日用品: '#8a9a3b',
+  通信: '#7a5c9e',
+  医療: '#3e8e8a',
+  その他: '#8c7b6f',
+  残り: '#dccabb',
+  ほかの支出: '#dccabb',
 };
 
 // 編集している記録の番号。新しく追加するときは null
@@ -57,7 +57,8 @@ function showScreen(name) {
     if (screen === name) $(`tab-${screen}`).setAttribute('aria-current', 'page');
     else $(`tab-${screen}`).removeAttribute('aria-current');
   }
-  $('tabs').scrollIntoView();
+  $('toolbar').hidden = name !== 'home'; // 月とフィルターは home だけ
+  $('top').scrollIntoView();
 }
 
 // タブを押して移動したときは、前のお知らせを消す
@@ -65,6 +66,8 @@ function openScreen(name) {
   $('message').textContent = '';
   $('list-message').textContent = '';
   showScreen(name);
+  // グラフは表示中の幅に合わせて描くので、home に戻ったら描き直す
+  if (name === 'home') showSaved(loadRecords());
 }
 
 // フォームを「追加」と「編集」で切り替える
@@ -160,21 +163,27 @@ function createSvg(tag, attributes, text) {
 
 // 日ごとの支出。今月は棒、先月は線で描く
 function showDays(now, previous) {
-  const left = 44;
-  const bottom = 160;
-  const height = 150;
-  const slot = 272 / 31; // 1日分の横幅
+  // 画面の幅に合わせて描く。狭い画面では720pxにして、横にスワイプして見る
+  const width = Math.max(720, $('day-chart').clientWidth || 0);
+  const left = 52;
+  // 横に広い画面では低くして、スクロールせずに見えるようにする
+  const chartHeight = width >= 900 ? 126 : 162;
+  const bottom = chartHeight - 22;
+  const height = bottom - 10;
+  const days = now.length; // 表示中の月の日数
+  const slot = (width - left - 4) / days; // 1日分の横幅
+  const before = previous.slice(0, days);
   const top = axisTop([...now, ...previous]);
   const x = (i) => left + slot * i + slot / 2;
   const y = (value) => bottom - (Math.min(value, top) / top) * height;
   const parts = [];
 
   for (const value of [0, top / 2, top]) {
-    parts.push(createSvg('line', { x1: left, x2: 316, y1: y(value), y2: y(value), class: 'grid' }));
+    parts.push(createSvg('line', { x1: left, x2: width - 4, y1: y(value), y2: y(value), class: 'grid' }));
     parts.push(createSvg('text', { x: left - 4, y: y(value) + 4, 'text-anchor': 'end' }, value.toLocaleString('ja-JP')));
   }
-  for (const day of [1, 5, 10, 15, 20, 25, 30]) {
-    parts.push(createSvg('text', { x: x(day - 1), y: bottom + 14, 'text-anchor': 'middle' }, String(day)));
+  for (let i = 0; i < days; i += 1) {
+    parts.push(createSvg('text', { x: x(i), y: bottom + 16, 'text-anchor': 'middle', class: 'day-label' }, String(i + 1)));
   }
 
   now.forEach((value, i) => {
@@ -183,39 +192,68 @@ function showDays(now, previous) {
   });
   const hasPrevious = previous.some((v) => v > 0);
   if (hasPrevious) {
-    const points = previous.map((value, i) => `${x(i)},${y(value)}`).join(' ');
+    const points = before.map((value, i) => `${x(i)},${y(value)}`).join(' ');
     parts.push(createSvg('polyline', { points, class: 'day-line' }));
   }
 
   // 日付の列を押すと、その日の金額を下に表示する
-  const days = Math.max(now.length, previous.length);
   for (let i = 0; i < days; i += 1) {
     const hit = createSvg('rect', { x: left + slot * i, y: 0, width: slot, height: bottom, class: 'day-hit' });
     const show = () => {
-      const before = i < previous.length ? formatYen(previous[i]) : 'なし';
-      const current = i < now.length ? formatYen(now[i]) : 'なし';
-      $('day-detail').textContent = `${i + 1}日: 今月 ${current} ／ 先月 ${before}`;
+      const last = i < previous.length ? formatYen(previous[i]) : 'なし';
+      $('day-detail').textContent = `${i + 1}日: 今月 ${formatYen(now[i])} ／ 先月 ${last}`;
     };
     hit.addEventListener('click', show);
     hit.addEventListener('pointerenter', show);
     parts.push(hit);
   }
 
-  const svg = createSvg('svg', { viewBox: '0 0 320 178', role: 'img', 'aria-label': '日ごとの支出のグラフ' });
+  const svg = createSvg('svg', { viewBox: `0 0 ${width} ${chartHeight}`, width, height: chartHeight, role: 'img', 'aria-label': '日ごとの支出のグラフ' });
   svg.append(...parts);
   $('day-chart').replaceChildren(svg);
 
   // 目盛りを超えた日は、金額を文字で示す
   const over = [];
   now.forEach((v, i) => v > top && over.push(`${i + 1}日の今月 ${formatYen(v)}`));
-  previous.forEach((v, i) => v > top && over.push(`${i + 1}日の先月 ${formatYen(v)}`));
+  before.forEach((v, i) => v > top && over.push(`${i + 1}日の先月 ${formatYen(v)}`));
   const notes = over.length ? [`目盛りを超えた分: ${over.join('、')}`] : [];
+  // 先月のほうが日数が多いとき、はみ出した日は文字で示す
+  previous.slice(days).forEach((v, i) => v > 0 && notes.push(`先月${days + i + 1}日の支出は${formatYen(v)}です。`));
   if (!hasPrevious) {
     const name = $('filter').value;
     notes.push(name ? `先月の${name}の支出はありません。` : '先月の支出の記録はありません。');
   }
   $('day-note').textContent = notes.join(' ');
   $('day-detail').textContent = 'グラフを押すと、その日の金額が出ます。';
+}
+
+// カテゴリ別の先月比。今月と先月を横棒で並べる
+function showCompare(items, hasPrevious) {
+  const max = Math.max(1, ...items.flatMap((item) => [item.now, item.previous]));
+  $('compare-note').textContent = !items.length ? '比べる支出がありません。' : hasPrevious ? '' : '先月の記録はありません。';
+  $('compare').replaceChildren(
+    ...items.map((item) => {
+      const bars = createText('div', 'bars', '');
+      for (const [className, value] of [['bar now', item.now], ['bar before', item.previous]]) {
+        const bar = createText('span', className, '');
+        bar.style.width = `${(value / max) * 100}%`;
+        bars.append(bar);
+      }
+      const diff = hasPrevious ? formatDiff(item.now, item.previous) : null;
+      const color = !diff || diff.direction === 'same' ? '' : diff.direction === 'down' ? 'good' : 'bad';
+      const change = diff ? diff.text.replace(/（.*）/, '') : ''; // 狭いので割合は省く
+
+      const row = document.createElement('li');
+      row.title = `${item.category}: 今月 ${formatYen(item.now)} ／ 先月 ${formatYen(item.previous)}`;
+      row.append(
+        createText('span', 'compare-name', item.category),
+        bars,
+        createText('span', 'compare-now', formatYen(item.now)),
+        createText('span', `compare-diff ${color}`, change),
+      );
+      return row;
+    }),
+  );
 }
 
 // 先月比を表示する。支出は増えると悪い、収入と残高は増えると良い
@@ -280,6 +318,9 @@ function showSaved(records) {
   const byCategory = expenseByCategory(monthly);
   $('pie-title').textContent = category ? `支出全体に占める${category}の割合` : 'カテゴリ別の支出';
   showPie(category ? compareItems(byCategory, category) : pieItems(byCategory));
+  const compared = categoryCompare(monthly, previous);
+  $('compare-title').textContent = category ? `${category}の先月比` : 'カテゴリ別の先月比';
+  showCompare(compared.filter((item) => !category || item.category === category), previous.length > 0);
   const filtered = filterByCategory(records, category);
   $('day-title').textContent = category ? `日ごとの${category}の支出` : '日ごとの支出';
   showDays(dailyExpenses(filtered, viewMonth), dailyExpenses(filtered, shiftMonth(viewMonth, -1)));
@@ -436,6 +477,8 @@ $('tab-input').addEventListener('click', () => openScreen('input'));
 $('prev-month').addEventListener('click', () => changeMonth(-1));
 $('next-month').addEventListener('click', () => changeMonth(1));
 $('clear-sample').addEventListener('click', handleClearSample);
+// 画面の幅が変わったら、グラフを描き直す
+if (typeof window !== 'undefined') window.addEventListener('resize', () => showSaved(loadRecords()));
 showCategories();
 addSampleOnFirstVisit();
 const firstRecords = loadRecords();

@@ -145,6 +145,15 @@ function compareItems(byCategory, category) {
   return [toItem(category, amount), toItem('ほかの支出', total - amount)];
 }
 
+// カテゴリごとの今月と先月の支出。今月の大きい順で、どちらも0円のカテゴリは除く
+function categoryCompare(now, previous) {
+  const amountOf = (records, category) => totalsOf(records.filter((r) => r.category === category && r.type === 'expense')).expense;
+  return CATEGORIES.expense
+    .map((category) => ({ category, now: amountOf(now, category), previous: amountOf(previous, category) }))
+    .filter((item) => item.now > 0 || item.previous > 0)
+    .sort((a, b) => b.now - a.now || b.previous - a.previous);
+}
+
 // その月の1日から月末までの、日ごとの支出の合計
 function dailyExpenses(records, month) {
   const [y, m] = month.split('-').map(Number);
@@ -202,5 +211,5 @@ function formatDiff(now, previous) {
 
 // 自動テスト（Node.js）から使えるようにする。ブラウザでは何もしない
 if (typeof module !== 'undefined') {
-  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen, expenseByCategory, formatShare, formatDiff, pieItems, pieGradient, dailyExpenses, roundUp, axisTop, filterByCategory, compareItems };
+  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen, expenseByCategory, formatShare, formatDiff, pieItems, pieGradient, dailyExpenses, roundUp, axisTop, filterByCategory, compareItems, categoryCompare };
 }

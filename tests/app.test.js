@@ -205,6 +205,30 @@ test('日ごとのグラフは今月を棒、先月を線にして、押すと�
   assert.strictEqual(page['day-note'].textContent, '先月の支出の記録はありません。');
 });
 
+test('カテゴリ別の先月比は今月と先月の棒を並べ、フィルターで1つに絞れる', () => {
+  const page = openPage(new Map());
+  submit(page, '1000', '', '2026-11-05');
+  submit(page, '500', '', '2026-12-05');
+  page.category.value = '娯楽';
+  submit(page, '200', '', '2026-12-06');
+  const list = () => page.compare.children.map((li) => [li.children[0].textContent, li.children[2].textContent, li.children[3].textContent]);
+  assert.deepStrictEqual(list(), [['食費', '500円', '▼ -500円'], ['娯楽', '200円', '▲ +200円']]);
+  assert.deepStrictEqual(page.compare.children[0].children[1].children.map((b) => b.style.width), ['50%', '100%']);
+  page.filter.value = '娯楽';
+  page.filter.listeners.change();
+  assert.strictEqual(page['compare-title'].textContent, '娯楽の先月比');
+  assert.strictEqual(page.compare.children.length, 1);
+});
+
+test('日ごとのグラフは1日から月末まで全部の日付を出す', () => {
+  const page = openPage(new Map());
+  submit(page, '100', '', '2026-12-01');
+  const labels = () => page['day-chart'].children[0].children.filter((p) => p.class === 'day-label').map((p) => p.textContent);
+  assert.deepStrictEqual(labels(), Array.from({ length: 31 }, (_, i) => String(i + 1)));
+  page['prev-month'].listeners.click();
+  assert.strictEqual(labels().length, 30);
+});
+
 test('先月比を表示し、先月の記録がなければそう表示する', () => {
   const page = openPage(new Map());
   submit(page, '1000', '', '2026-11-10');
@@ -234,7 +258,7 @@ test('グラフは表示中の月の支出だけで描き、削除すると描�
   submit(page, '250', '', '2026-12-11');
   const legend = () => page.chart.children.map((li) => [li.children[1].textContent, li.children[2].textContent]);
   assert.deepStrictEqual(legend(), [['食費', '750円（75%）'], ['娯楽', '250円（25%）']]);
-  assert.match(page.pie.style.background, /^conic-gradient\(#f47230 0% /);
+  assert.match(page.pie.style.background, /^conic-gradient\(#f28c28 0% /);
   assert.strictEqual(page.pie['aria-label'], '支出の割合: 食費 75%、娯楽 25%');
 
   clickDelete(rows(page)[0]); // 娯楽を削除
