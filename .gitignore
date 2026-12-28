@@ -1,0 +1,8 @@
+# パスワードやAPIキーを書くことがあるファイル
+.env
+.env.*
+
+# 道具が自動で作るもの
+node_modules/
+.vercel/
+.claude/
