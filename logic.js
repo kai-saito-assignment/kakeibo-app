@@ -76,13 +76,18 @@ function parseRecords(text) {
   }
 }
 
-function describeRecord(r) {
-  const sign = r.type === 'income' ? '収入' : '支出';
-  const memo = r.memo ? `（${r.memo}）` : '';
-  return `${r.date} ${sign} ${r.category} ${r.amount.toLocaleString('ja-JP')}円${memo}`;
+// 収入は「+800円」、支出は「-800円」の形にする
+function formatAmount(r) {
+  const sign = r.type === 'income' ? '+' : '-';
+  return `${sign}${r.amount.toLocaleString('ja-JP')}円`;
+}
+
+// 新しい日付が上。同じ日付なら、後から記録したものが上
+function sortForList(records) {
+  return [...records].reverse().sort((a, b) => b.date.localeCompare(a.date));
 }
 
 // 自動テスト（Node.js）から使えるようにする。ブラウザでは何もしない
 if (typeof module !== 'undefined') {
-  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, describeRecord };
+  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount };
 }

@@ -22,12 +22,47 @@ function showCategories() {
   $('category').value = CATEGORIES[selectedType()][0];
 }
 
+// タグ名・クラス名・文字を指定して、画面の部品を作る
+function createText(tag, className, text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+// 一覧の1行分を作る
+function createRow(record) {
+  const button = createText('button', 'delete', '削除');
+  button.type = 'button';
+  button.addEventListener('click', () => handleDelete(record));
+
+  const row = document.createElement('li');
+  row.append(
+    createText('span', 'date', record.date),
+    createText('span', 'category', record.category),
+    createText('span', `amount ${record.type}`, formatAmount(record)),
+    createText('span', 'memo', record.memo),
+    button,
+  );
+  return row;
+}
+
 // 読めないときは null
 function loadRecords() {
   try {
     return parseRecords(localStorage.getItem(STORAGE_KEY));
   } catch {
     return null;
+  }
+}
+
+// 保存できたら true
+function saveRecords(records) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -38,12 +73,32 @@ function showSaved(records) {
     return;
   }
   $('count').textContent = `保存されている記録: ${records.length}件`;
-  $('latest').textContent = records.length ? `最後に記録: ${describeRecord(records[records.length - 1])}` : '';
+  $('list').replaceChildren(...sortForList(records).map(createRow));
+}
+
+function handleDelete(record) {
+  $('list-error').textContent = '';
+  $('list-message').textContent = '';
+  if (!confirm(`この記録を削除しますか？\n${record.date} ${record.category} ${formatAmount(record)}`)) return;
+
+  const records = loadRecords();
+  if (records === null) {
+    showSaved(records);
+    return;
+  }
+  const rest = records.filter((r) => r.id !== record.id);
+  if (!saveRecords(rest)) {
+    $('list-error').textContent = '削除できませんでした。ブラウザの設定を確認してください。';
+    return;
+  }
+  $('list-message').textContent = '削除しました。';
+  showSaved(rest);
 }
 
 function handleSubmit(event) {
   event.preventDefault(); // ページの再読み込みを止める
   $('message').textContent = '';
+  $('list-message').textContent = '';
 
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const { errors, record } = validateInput(
@@ -66,9 +121,7 @@ function handleSubmit(event) {
     return;
   }
   records.push(record);
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-  } catch {
+  if (!saveRecords(records)) {
     $('error').textContent = '保存できませんでした。ブラウザの空き容量や設定を確認してください。';
     return;
   }

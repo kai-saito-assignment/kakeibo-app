@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { validateInput, parseRecords, parseAmount } = require('../logic.js');
+const { validateInput, parseRecords, parseAmount, sortForList, formatAmount } = require('../logic.js');
 
 // すべて架空のデータ
 const input = { type: 'expense', date: '2026-12-28', amount: '800', category: '食費', memo: '架空のランチ' };
@@ -25,6 +25,20 @@ test('ない日付、種類に合わないカテゴリ、長すぎるメモは�
   for (const change of [{ date: '' }, { date: '2026-02-30' }, { category: '給与' }, { memo: 'あ'.repeat(101) }]) {
     assert.strictEqual(validateInput({ ...input, ...change }, 'a1').record, null);
   }
+});
+
+test('一覧は新しい日付が上、同じ日付は後の記録が上', () => {
+  const records = [
+    { id: 'a', date: '2026-12-01' },
+    { id: 'b', date: '2026-12-28' },
+    { id: 'c', date: '2026-12-01' },
+  ];
+  assert.deepStrictEqual(sortForList(records).map((r) => r.id), ['b', 'c', 'a']);
+});
+
+test('金額は収入に+、支出に-を付ける', () => {
+  assert.strictEqual(formatAmount({ type: 'income', amount: 1200 }), '+1,200円');
+  assert.strictEqual(formatAmount({ type: 'expense', amount: 800 }), '-800円');
 });
 
 test('保存データがなければ空の一覧、壊れていれば null', () => {
