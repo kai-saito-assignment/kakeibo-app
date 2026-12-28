@@ -128,6 +128,20 @@ function createBar(item) {
   return row;
 }
 
+// 先月比を表示する。支出は増えると悪い、収入と残高は増えると良い
+function showDiff(key, now, previous, hasPrevious) {
+  const element = $(`diff-${key}`);
+  if (!hasPrevious) {
+    element.textContent = '先月の記録なし';
+    element.className = '';
+    return;
+  }
+  const { text, direction } = formatDiff(now, previous);
+  const good = key === 'expense' ? 'down' : 'up';
+  element.textContent = text;
+  element.className = direction === 'same' ? '' : direction === good ? 'good' : 'bad';
+}
+
 // 読めないときは null
 function loadRecords() {
   try {
@@ -161,6 +175,11 @@ function showSaved(records) {
   $('total-income').textContent = formatYen(totals.income);
   $('total-expense').textContent = formatYen(totals.expense);
   $('total-balance').textContent = formatYen(totals.balance);
+  const previous = recordsOfMonth(records, shiftMonth(viewMonth, -1));
+  const previousTotals = totalsOf(previous);
+  for (const key of ['expense', 'income', 'balance']) {
+    showDiff(key, totals[key], previousTotals[key], previous.length > 0);
+  }
   const byCategory = expenseByCategory(monthly);
   $('chart').replaceChildren(...byCategory.map(createBar));
   $('chart-empty').textContent = byCategory.length ? '' : 'この月の支出はありません。';

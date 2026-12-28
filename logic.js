@@ -131,7 +131,17 @@ function formatYen(amount) {
   return `${amount.toLocaleString('ja-JP')}円`;
 }
 
+// 先月との差を「▲ +1,000円（+5.0%）」の形にする。direction は増減の向き
+function formatDiff(now, previous) {
+  const diff = now - previous;
+  const direction = diff > 0 ? 'up' : diff < 0 ? 'down' : 'same';
+  const mark = { up: '▲ +', down: '▼ ', same: '± ' }[direction];
+  // 先月が0円のときは、割合を計算できないので金額の差だけにする
+  const rate = previous === 0 ? '' : `（${diff > 0 ? '+' : ''}${((diff / Math.abs(previous)) * 100).toFixed(1)}%）`;
+  return { text: `${mark}${formatYen(diff)}${rate}`, direction };
+}
+
 // 自動テスト（Node.js）から使えるようにする。ブラウザでは何もしない
 if (typeof module !== 'undefined') {
-  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen, expenseByCategory, formatShare };
+  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen, expenseByCategory, formatShare, formatDiff };
 }

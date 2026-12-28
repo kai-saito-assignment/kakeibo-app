@@ -112,23 +112,38 @@ h2 {
   border: 1px solid #bbb;
 }
 
-.totals {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.kpi {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: 8px;
-  margin: 12px 0 0;
-  text-align: center;
 }
 
-/* 大きな金額でも横にはみ出さない */
-.totals div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.totals dd {
+.kpi p {
   margin: 0;
+}
+
+.kpi-label {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.kpi-value {
+  font-size: 1.5rem;
   font-weight: bold;
+}
+
+.kpi-compare {
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.good {
+  color: #0a6b35;
+}
+
+.bad {
+  color: #b00020;
 }
 
 #chart {

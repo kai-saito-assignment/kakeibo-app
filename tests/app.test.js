@@ -157,6 +157,18 @@ test('月ごとの合計と一覧が出て、月を切り替えられる', () =>
   assert.strictEqual(rows(page).length, 1);
 });
 
+test('先月比を表示し、先月の記録がなければそう表示する', () => {
+  const page = openPage(new Map());
+  submit(page, '1000', '', '2026-11-10');
+  assert.strictEqual(page['diff-expense'].textContent, '先月の記録なし');
+  submit(page, '1500', '', '2026-12-10');
+  assert.strictEqual(page['diff-expense'].textContent, '▲ +500円（+50.0%）');
+  assert.strictEqual(page['diff-expense'].className, 'bad');
+  assert.strictEqual(page['diff-income'].textContent, '± 0円');
+  assert.strictEqual(page['diff-balance'].textContent, '▼ -500円（-50.0%）');
+  assert.strictEqual(page['diff-balance'].className, 'bad');
+});
+
 test('編集で日付を別の月にすると、表示もその月になる', () => {
   const page = openPage(new Map());
   submit(page, '100', '', '2026-12-10');

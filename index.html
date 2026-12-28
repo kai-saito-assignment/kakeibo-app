@@ -22,11 +22,37 @@
           <h2 id="month-label"></h2>
           <button type="button" id="next-month" aria-label="次の月">▶</button>
         </div>
-        <dl class="totals">
-          <div><dt>収入</dt><dd id="total-income" class="income"></dd></div>
-          <div><dt>支出</dt><dd id="total-expense"></dd></div>
-          <div><dt>残高</dt><dd id="total-balance"></dd></div>
-        </dl>
+      </section>
+
+      <section class="card kpi">
+        <div>
+          <p class="kpi-label">支出</p>
+          <p id="total-expense" class="kpi-value"></p>
+        </div>
+        <div class="kpi-compare">
+          <p class="kpi-label">先月比</p>
+          <p id="diff-expense"></p>
+        </div>
+      </section>
+      <section class="card kpi">
+        <div>
+          <p class="kpi-label">収入</p>
+          <p id="total-income" class="kpi-value"></p>
+        </div>
+        <div class="kpi-compare">
+          <p class="kpi-label">先月比</p>
+          <p id="diff-income"></p>
+        </div>
+      </section>
+      <section class="card kpi">
+        <div>
+          <p class="kpi-label">残高</p>
+          <p id="total-balance" class="kpi-value"></p>
+        </div>
+        <div class="kpi-compare">
+          <p class="kpi-label">先月比</p>
+          <p id="diff-balance"></p>
+        </div>
       </section>
 
       <section class="card">
