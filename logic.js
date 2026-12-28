@@ -1,0 +1,88 @@
+// 計算と入力チェック。画面には触りません。
+
+const CATEGORIES = {
+  expense: ['食費', '日用品', '交通費', '住居', '水道光熱', '通信', '娯楽', '医療', 'その他'],
+  income: ['給与', '副収入', 'お小遣い', 'その他'],
+};
+const MAX_AMOUNT = 999999999;
+const MAX_MEMO = 100;
+
+// 日付を「2026-12-28」の形にする
+function toDateString(date) {
+  const y = String(date.getFullYear()).padStart(4, '0');
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// 実際にある日付かどうか（2月30日などは不可）
+function isValidDate(text) {
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const [y, m, d] = text.split('-').map(Number);
+  return toDateString(new Date(y, m - 1, d)) === text;
+}
+
+// 全角の数字やカンマが入っていても読めるようにする。数でなければ NaN
+function parseAmount(text) {
+  const normalized = String(text).normalize('NFKC').replace(/,/g, '').trim();
+  return /^\d+$/.test(normalized) ? Number(normalized) : NaN;
+}
+
+function isValidRecord(r) {
+  return (
+    r !== null &&
+    typeof r === 'object' &&
+    typeof r.id === 'string' &&
+    Object.hasOwn(CATEGORIES, r.type) &&
+    CATEGORIES[r.type].includes(r.category) &&
+    isValidDate(r.date) &&
+    Number.isInteger(r.amount) &&
+    r.amount >= 1 &&
+    r.amount <= MAX_AMOUNT &&
+    typeof r.memo === 'string' &&
+    r.memo.length <= MAX_MEMO
+  );
+}
+
+// 入力欄の文字を確かめて、記録の形にする
+function validateInput(input, id) {
+  const record = {
+    id,
+    type: input.type,
+    date: input.date,
+    amount: parseAmount(input.amount),
+    category: input.category,
+    memo: input.memo.trim(),
+  };
+  const errors = [];
+  if (!Object.hasOwn(CATEGORIES, record.type)) errors.push('種類を選んでください。');
+  else if (!CATEGORIES[record.type].includes(record.category)) errors.push('カテゴリを選んでください。');
+  if (!isValidDate(record.date)) errors.push('日付を入力してください。');
+  if (!(record.amount >= 1 && record.amount <= MAX_AMOUNT)) {
+    errors.push('金額は1〜999,999,999の整数で入力してください。');
+  }
+  if (record.memo.length > MAX_MEMO) errors.push('メモは100文字までです。');
+  return errors.length ? { errors, record: null } : { errors, record };
+}
+
+// 保存されている文字を記録の一覧に戻す。壊れていたら null
+function parseRecords(text) {
+  if (text === null) return [];
+  try {
+    const data = JSON.parse(text);
+    return Array.isArray(data) && data.every(isValidRecord) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+function describeRecord(r) {
+  const sign = r.type === 'income' ? '収入' : '支出';
+  const memo = r.memo ? `（${r.memo}）` : '';
+  return `${r.date} ${sign} ${r.category} ${r.amount.toLocaleString('ja-JP')}円${memo}`;
+}
+
+// 自動テスト（Node.js）から使えるようにする。ブラウザでは何もしない
+if (typeof module !== 'undefined') {
+  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, describeRecord };
+}

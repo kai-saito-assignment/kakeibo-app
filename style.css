@@ -19,3 +19,65 @@ main {
 h1 {
   font-size: 1.5rem;
 }
+
+.card {
+  margin-bottom: 16px;
+  padding: 16px;
+  background: #fff;
+  border-radius: 12px;
+}
+
+label {
+  display: block;
+  margin-top: 12px;
+}
+
+/* 文字を16px以上にすると、iPhoneで入力時に画面が拡大されない */
+input[type="date"],
+input[type="text"],
+select,
+button {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 1rem;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.types {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.types label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+}
+
+button {
+  color: #fff;
+  background: #1d5fd1;
+  border: 0;
+}
+
+button:disabled {
+  background: #999;
+}
+
+.error {
+  color: #b00020;
+}
+
+/* 長いメモでも横にはみ出さない */
+#latest {
+  overflow-wrap: anywhere;
+}
