@@ -8,6 +8,8 @@ const $ = (id) => document.getElementById(id);
 
 // 編集している記録の番号。新しく追加するときは null
 let editingId = null;
+// 画面に表示している月（「2026-12」の形）。最初は今月
+let viewMonth = toDateString(new Date()).slice(0, 7);
 
 function selectedType() {
   return $('type-income').checked ? 'income' : 'expense';
@@ -112,14 +114,28 @@ function saveRecords(records) {
   }
 }
 
+// 表示中の月の合計と一覧を描き直す
 function showSaved(records) {
+  $('month-label').textContent = formatMonth(viewMonth);
   if (records === null) {
     $('error').textContent = BROKEN_MESSAGE;
     $('submit').disabled = true;
     return;
   }
-  $('count').textContent = `保存されている記録: ${records.length}件`;
-  $('list').replaceChildren(...sortForList(records).map(createRow));
+  const monthly = recordsOfMonth(records, viewMonth);
+  const totals = totalsOf(monthly);
+  $('total-income').textContent = formatYen(totals.income);
+  $('total-expense').textContent = formatYen(totals.expense);
+  $('total-balance').textContent = formatYen(totals.balance);
+  $('count').textContent = `この月の記録: ${monthly.length}件`;
+  $('list').replaceChildren(...sortForList(monthly).map(createRow));
+}
+
+function changeMonth(delta) {
+  viewMonth = shiftMonth(viewMonth, delta);
+  $('list-message').textContent = '';
+  $('list-error').textContent = '';
+  showSaved(loadRecords());
 }
 
 function handleDelete(record) {
@@ -194,6 +210,8 @@ function handleSubmit(event) {
     $('amount').value = '';
     $('memo').value = '';
   }
+  // 保存した記録が見えるように、その月の表示にする
+  viewMonth = record.date.slice(0, 7);
   showSaved(records);
 }
 
@@ -202,5 +220,7 @@ $('type-expense').addEventListener('change', showCategories);
 $('type-income').addEventListener('change', showCategories);
 $('form').addEventListener('submit', handleSubmit);
 $('cancel').addEventListener('click', resetForm);
+$('prev-month').addEventListener('click', () => changeMonth(-1));
+$('next-month').addEventListener('click', () => changeMonth(1));
 showCategories();
 showSaved(loadRecords());

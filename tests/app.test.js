@@ -40,7 +40,8 @@ function openPage(storage, answer = true) {
   return elements;
 }
 
-function submit(page, amount, memo) {
+function submit(page, amount, memo, date) {
+  if (date) page.date.value = date;
   page.amount.value = amount;
   page.memo.value = memo;
   page.form.listeners.submit({ preventDefault() {} });
@@ -63,7 +64,7 @@ test('開き直しても記録が残る', () => {
   const storage = new Map();
   submit(openPage(storage), '800', '架空のランチ');
   const reopened = openPage(storage);
-  assert.strictEqual(reopened.count.textContent, '保存されている記録: 1件');
+  assert.strictEqual(reopened.count.textContent, 'この月の記録: 1件');
   assert.ok(textOf(rows(reopened)[0]).includes('架空のランチ'));
 });
 
@@ -83,7 +84,7 @@ test('確認でキャンセルすると削除しない', () => {
   const page = openPage(storage, false);
   submit(page, '100', '');
   clickDelete(rows(page)[0]);
-  assert.strictEqual(openPage(storage).count.textContent, '保存されている記録: 1件');
+  assert.strictEqual(openPage(storage).count.textContent, 'この月の記録: 1件');
 });
 
 test('編集すると、件数と番号はそのままで内容が変わる', () => {
@@ -129,6 +130,36 @@ test('編集中の記録を削除すると、追加フォームに戻る', () =>
   clickDelete(rows(page)[0]);
   assert.strictEqual(page.submit.textContent, '記録する');
   assert.strictEqual(saved(storage).length, 0);
+});
+
+test('月ごとの合計と一覧が出て、月を切り替えられる', () => {
+  const page = openPage(new Map());
+  submit(page, '300', '前の月', '2026-11-30');
+  page['type-income'].checked = true;
+  page['type-income'].listeners.change();
+  submit(page, '1000', '', '2026-12-01');
+  page['type-income'].checked = false;
+  page['type-expense'].listeners.change();
+  submit(page, '1500', '', '2026-12-31');
+
+  const totals = () => ['total-income', 'total-expense', 'total-balance'].map((id) => page[id].textContent);
+  assert.strictEqual(page['month-label'].textContent, '2026年12月');
+  assert.deepStrictEqual(totals(), ['1,000円', '1,500円', '-500円']);
+  assert.strictEqual(rows(page).length, 2);
+
+  page['prev-month'].listeners.click();
+  assert.strictEqual(page['month-label'].textContent, '2026年11月');
+  assert.deepStrictEqual(totals(), ['0円', '300円', '-300円']);
+  assert.strictEqual(rows(page).length, 1);
+});
+
+test('編集で日付を別の月にすると、表示もその月になる', () => {
+  const page = openPage(new Map());
+  submit(page, '100', '', '2026-12-10');
+  clickEdit(rows(page)[0]);
+  submit(page, '100', '', '2027-01-05');
+  assert.strictEqual(page['month-label'].textContent, '2027年1月');
+  assert.strictEqual(rows(page).length, 1);
 });
 
 test('壊れた保存データは上書きしない', () => {

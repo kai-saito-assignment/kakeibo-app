@@ -82,6 +82,38 @@ h2 {
   font-size: 1.1rem;
 }
 
+.month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month button {
+  width: 48px;
+  color: #1d5fd1;
+  background: #fff;
+  border: 1px solid #bbb;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+/* 大きな金額でも横にはみ出さない */
+.totals div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.totals dd {
+  margin: 0;
+  font-weight: bold;
+}
+
 #list {
   margin: 0;
   padding: 0;

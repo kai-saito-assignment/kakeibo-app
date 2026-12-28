@@ -10,6 +10,19 @@
   <main>
     <h1>家計簿</h1>
 
+    <section class="card">
+      <div class="month">
+        <button type="button" id="prev-month" aria-label="前の月">◀</button>
+        <h2 id="month-label"></h2>
+        <button type="button" id="next-month" aria-label="次の月">▶</button>
+      </div>
+      <dl class="totals">
+        <div><dt>収入</dt><dd id="total-income" class="income"></dd></div>
+        <div><dt>支出</dt><dd id="total-expense"></dd></div>
+        <div><dt>残高</dt><dd id="total-balance"></dd></div>
+      </dl>
+    </section>
+
     <form id="form" class="card" novalidate>
       <h2 id="form-title">記録を追加</h2>
       <fieldset class="types">

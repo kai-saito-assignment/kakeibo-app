@@ -87,7 +87,34 @@ function sortForList(records) {
   return [...records].reverse().sort((a, b) => b.date.localeCompare(a.date));
 }
 
+// 「2026-12」の形の月を、delta か月ずらす
+function shiftMonth(month, delta) {
+  const [y, m] = month.split('-').map(Number);
+  return toDateString(new Date(y, m - 1 + delta, 1)).slice(0, 7);
+}
+
+function formatMonth(month) {
+  const [y, m] = month.split('-').map(Number);
+  return `${y}年${m}月`;
+}
+
+function recordsOfMonth(records, month) {
+  return records.filter((r) => r.date.startsWith(`${month}-`));
+}
+
+// 収入・支出・残高（収入−支出）の合計
+function totalsOf(records) {
+  const sum = (type) => records.filter((r) => r.type === type).reduce((total, r) => total + r.amount, 0);
+  const income = sum('income');
+  const expense = sum('expense');
+  return { income, expense, balance: income - expense };
+}
+
+function formatYen(amount) {
+  return `${amount.toLocaleString('ja-JP')}円`;
+}
+
 // 自動テスト（Node.js）から使えるようにする。ブラウザでは何もしない
 if (typeof module !== 'undefined') {
-  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount };
+  module.exports = { CATEGORIES, toDateString, isValidDate, parseAmount, validateInput, parseRecords, sortForList, formatAmount, shiftMonth, formatMonth, recordsOfMonth, totalsOf, formatYen };
 }
