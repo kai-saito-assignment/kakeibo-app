@@ -112,6 +112,21 @@ h2 {
   border: 1px solid #bbb;
 }
 
+.sample {
+  background: #fff6e0;
+  border: 1px solid #e0b252;
+}
+
+.sample p {
+  margin: 0 0 8px;
+}
+
+.sample button {
+  color: #222;
+  background: #fff;
+  border: 1px solid #bbb;
+}
+
 .filter-label {
   margin-top: 0;
   font-size: 0.85rem;

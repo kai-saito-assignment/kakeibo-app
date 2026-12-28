@@ -254,6 +254,7 @@ function saveRecords(records) {
 // 表示中の月の合計と一覧を描き直す
 function showSaved(records) {
   $('month-label').textContent = formatMonth(viewMonth);
+  $('sample-notice').hidden = !records?.some(isSample);
   if (records === null) {
     $('error').textContent = BROKEN_MESSAGE;
     $('list-error').textContent = BROKEN_MESSAGE; // 最初に開く home 画面にも出す
@@ -310,6 +311,44 @@ function handleDelete(record) {
   }
   if (editingId === record.id) resetForm();
   $('list-message').textContent = '削除しました。';
+  showSaved(rest);
+}
+
+// 一度も保存していないブラウザだけに、サンプルを入れる。
+// 全部消したあとは空の一覧が保存されるので、もう一度入ることはない
+function addSampleOnFirstVisit() {
+  try {
+    if (localStorage.getItem(STORAGE_KEY) === null) saveRecords(sampleRecords());
+  } catch {
+    // 保存場所が使えないときは何もしない（このあとエラーを表示する）
+  }
+}
+
+// 今月の記録がなく、サンプルがあるときは、サンプルの一番新しい月を最初に表示する
+function chooseFirstMonth(records) {
+  if (records === null || recordsOfMonth(records, viewMonth).length > 0) return;
+  const dates = records.filter(isSample).map((r) => r.date).sort();
+  if (dates.length) viewMonth = dates[dates.length - 1].slice(0, 7);
+}
+
+// サンプルだけを消す。自分で入力した記録は残す
+function handleClearSample() {
+  $('list-error').textContent = '';
+  if (!confirm('サンプルの記録をすべて削除しますか？（編集したサンプルも消えます）')) return;
+
+  const records = loadRecords();
+  if (records === null) {
+    showSaved(records);
+    return;
+  }
+  const rest = records.filter((r) => !isSample(r));
+  if (!saveRecords(rest)) {
+    $('list-error').textContent = '削除できませんでした。ブラウザの設定を確認してください。';
+    return;
+  }
+  if (editingId !== null && !rest.some((r) => r.id === editingId)) resetForm();
+  viewMonth = toDateString(new Date()).slice(0, 7);
+  $('list-message').textContent = 'サンプルを消しました。';
   showSaved(rest);
 }
 
@@ -396,5 +435,9 @@ $('tab-home').addEventListener('click', () => openScreen('home'));
 $('tab-input').addEventListener('click', () => openScreen('input'));
 $('prev-month').addEventListener('click', () => changeMonth(-1));
 $('next-month').addEventListener('click', () => changeMonth(1));
+$('clear-sample').addEventListener('click', handleClearSample);
 showCategories();
-showSaved(loadRecords());
+addSampleOnFirstVisit();
+const firstRecords = loadRecords();
+chooseFirstMonth(firstRecords);
+showSaved(firstRecords);

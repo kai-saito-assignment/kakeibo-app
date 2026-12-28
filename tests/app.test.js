@@ -23,7 +23,9 @@ function fakeElement() {
 }
 
 // ページを開くのと同じことをする
-function openPage(storage, answer = true) {
+// ふつうのテストは「一度使ったことがあり、記録は空」から始める。firstVisit は初めて開く場合
+function openPage(storage, answer = true, firstVisit = false) {
+  if (!firstVisit && !storage.has('kakeibo.records.v1')) storage.set('kakeibo.records.v1', '[]');
   // index.html にある id の分だけ用意する
   const elements = {};
   for (const [, id] of read('index.html').matchAll(/ id="([^"]+)"/g)) elements[id] = fakeElement();
@@ -41,6 +43,7 @@ function openPage(storage, answer = true) {
     },
   });
   vm.runInContext(read('logic.js'), context);
+  vm.runInContext(read('sample.js'), context);
   vm.runInContext(read('app.js'), context);
   return elements;
 }
@@ -263,6 +266,35 @@ test('タブで画面を切り替え、編集は入力画面に移って更新�
   assert.deepStrictEqual(shown(), ['home']);
 });
 
+test('初めて開くと架空のサンプル60件が入り、開き直しても増えない', () => {
+  const storage = new Map();
+  const page = openPage(storage, true, true);
+  assert.strictEqual(saved(storage).length, 60);
+  assert.strictEqual(page['sample-notice'].hidden, false);
+  openPage(storage, true, true);
+  assert.strictEqual(saved(storage).length, 60);
+});
+
+test('サンプルを消すと自分の記録だけが残り、開き直してもサンプルは戻らない', () => {
+  const storage = new Map();
+  const page = openPage(storage, true, true);
+  submit(page, '123', '自分の記録');
+  page['clear-sample'].listeners.click();
+  assert.deepStrictEqual(saved(storage).map((r) => r.memo), ['自分の記録']);
+  assert.strictEqual(page['sample-notice'].hidden, true);
+  openPage(storage, true, true);
+  assert.strictEqual(saved(storage).length, 1);
+});
+
+test('サンプルを全部消しても戻らず、確認でキャンセルすると消えない', () => {
+  const storage = new Map();
+  openPage(storage, false, true)['clear-sample'].listeners.click();
+  assert.strictEqual(saved(storage).length, 60);
+  openPage(storage, true, true)['clear-sample'].listeners.click();
+  openPage(storage, true, true);
+  assert.strictEqual(saved(storage).length, 0);
+});
+
 test('壊れた保存データは上書きしない', () => {
   const storage = new Map([['kakeibo.records.v1', '壊れたデータ']]);
   const page = openPage(storage);
@@ -273,7 +305,7 @@ test('壊れた保存データは上書きしない', () => {
 });
 
 test('タグを解釈する書き方を使っていない', () => {
-  for (const name of ['app.js', 'logic.js']) {
+  for (const name of ['app.js', 'logic.js', 'sample.js']) {
     assert.doesNotMatch(read(name), /\.(inner|outer)HTML|insertAdjacentHTML|document\.write|eval\(/);
   }
 });

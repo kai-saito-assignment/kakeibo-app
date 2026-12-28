@@ -16,6 +16,11 @@
     </nav>
 
     <div id="screen-home">
+      <section class="card sample" id="sample-notice" hidden>
+        <p>サンプルデータ（架空）を表示しています。</p>
+        <button type="button" id="clear-sample">サンプルを消す</button>
+      </section>
+
       <section class="card">
         <div class="month">
           <button type="button" id="prev-month" aria-label="前の月">◀</button>
@@ -116,6 +121,7 @@
     </div>
   </main>
   <script src="logic.js"></script>
+  <script src="sample.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
