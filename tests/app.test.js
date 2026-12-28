@@ -12,6 +12,9 @@ function fakeElement() {
     value: '', textContent: '', style: {}, checked: false, disabled: false, listeners: {},
     addEventListener(name, fn) { this.listeners[name] = fn; },
     scrollIntoView() {},
+    hidden: false,
+    setAttribute(name, value) { this[name] = value; },
+    removeAttribute(name) { delete this[name]; },
     children: [],
     append(...items) { this.children.push(...items); },
     replaceChildren(...items) { this.children = items; },
@@ -24,6 +27,7 @@ function openPage(storage, answer = true) {
   // index.html にある id の分だけ用意する
   const elements = {};
   for (const [, id] of read('index.html').matchAll(/ id="([^"]+)"/g)) elements[id] = fakeElement();
+  elements['screen-input'].hidden = true;
   const context = vm.createContext({
     confirm: () => answer, // 確認画面で「OK」か「キャンセル」を押したことにする
     document: {
@@ -178,12 +182,35 @@ test('グラフは表示中の月の支出だけで描き、削除すると描�
   assert.strictEqual(page.chart.children.length, 0);
 });
 
+test('タブで画面を切り替え、編集は入力画面に移って更新後に home へ戻る', () => {
+  const page = openPage(new Map());
+  const shown = () => ['home', 'input'].filter((n) => !page[`screen-${n}`].hidden);
+  page['tab-input'].listeners.click();
+  assert.deepStrictEqual(shown(), ['input']);
+  submit(page, '100', '');
+  assert.deepStrictEqual(shown(), ['input']); // 続けて入力できる
+  assert.strictEqual(page.message.textContent, '記録しました。');
+
+  page['tab-home'].listeners.click();
+  assert.deepStrictEqual(shown(), ['home']);
+  clickEdit(rows(page)[0]);
+  assert.deepStrictEqual(shown(), ['input']);
+  submit(page, '150', '');
+  assert.deepStrictEqual(shown(), ['home']);
+  assert.strictEqual(page['list-message'].textContent, '更新しました。');
+
+  clickEdit(rows(page)[0]);
+  page.cancel.listeners.click();
+  assert.deepStrictEqual(shown(), ['home']);
+});
+
 test('壊れた保存データは上書きしない', () => {
   const storage = new Map([['kakeibo.records.v1', '壊れたデータ']]);
   const page = openPage(storage);
   submit(page, '800', '');
   assert.strictEqual(storage.get('kakeibo.records.v1'), '壊れたデータ');
   assert.strictEqual(page.submit.disabled, true);
+  assert.notStrictEqual(page['list-error'].textContent, '');
 });
 
 test('タグを解釈する書き方を使っていない', () => {

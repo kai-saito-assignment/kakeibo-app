@@ -10,58 +10,67 @@
   <main>
     <h1>家計簿</h1>
 
-    <section class="card">
-      <div class="month">
-        <button type="button" id="prev-month" aria-label="前の月">◀</button>
-        <h2 id="month-label"></h2>
-        <button type="button" id="next-month" aria-label="次の月">▶</button>
-      </div>
-      <dl class="totals">
-        <div><dt>収入</dt><dd id="total-income" class="income"></dd></div>
-        <div><dt>支出</dt><dd id="total-expense"></dd></div>
-        <div><dt>残高</dt><dd id="total-balance"></dd></div>
-      </dl>
-    </section>
+    <nav class="tabs" id="tabs">
+      <button type="button" id="tab-home" aria-current="page">ホーム</button>
+      <button type="button" id="tab-input">入力</button>
+    </nav>
 
-    <form id="form" class="card" novalidate>
-      <h2 id="form-title">記録を追加</h2>
-      <fieldset class="types">
-        <legend>種類</legend>
-        <label><input type="radio" name="type" id="type-expense" checked> 支出</label>
-        <label><input type="radio" name="type" id="type-income"> 収入</label>
-      </fieldset>
+    <div id="screen-home">
+      <section class="card">
+        <div class="month">
+          <button type="button" id="prev-month" aria-label="前の月">◀</button>
+          <h2 id="month-label"></h2>
+          <button type="button" id="next-month" aria-label="次の月">▶</button>
+        </div>
+        <dl class="totals">
+          <div><dt>収入</dt><dd id="total-income" class="income"></dd></div>
+          <div><dt>支出</dt><dd id="total-expense"></dd></div>
+          <div><dt>残高</dt><dd id="total-balance"></dd></div>
+        </dl>
+      </section>
 
-      <label for="date">日付</label>
-      <input type="date" id="date">
+      <section class="card">
+        <h2>カテゴリ別の支出</h2>
+        <p id="chart-empty"></p>
+        <ul id="chart"></ul>
+      </section>
 
-      <label for="amount">金額（円）</label>
-      <input type="text" id="amount" inputmode="numeric" autocomplete="off">
+      <section class="card">
+        <h2>記録の一覧</h2>
+        <p id="count"></p>
+        <p id="list-error" class="error" role="alert"></p>
+        <p id="list-message" role="status"></p>
+        <ul id="list"></ul>
+      </section>
+    </div>
 
-      <label for="category">カテゴリ</label>
-      <select id="category"></select>
+    <div id="screen-input" hidden>
+      <form id="form" class="card" novalidate>
+        <h2 id="form-title">記録を追加</h2>
+        <fieldset class="types">
+          <legend>種類</legend>
+          <label><input type="radio" name="type" id="type-expense" checked> 支出</label>
+          <label><input type="radio" name="type" id="type-income"> 収入</label>
+        </fieldset>
 
-      <label for="memo">メモ（任意・100文字まで）</label>
-      <input type="text" id="memo" maxlength="100" autocomplete="off">
+        <label for="date">日付</label>
+        <input type="date" id="date">
 
-      <p id="error" class="error" role="alert"></p>
-      <button type="submit" id="submit">記録する</button>
-      <button type="button" id="cancel" hidden>キャンセル</button>
-      <p id="message" role="status"></p>
-    </form>
+        <label for="amount">金額（円）</label>
+        <input type="text" id="amount" inputmode="numeric" autocomplete="off">
 
-    <section class="card">
-      <h2>カテゴリ別の支出</h2>
-      <p id="chart-empty"></p>
-      <ul id="chart"></ul>
-    </section>
+        <label for="category">カテゴリ</label>
+        <select id="category"></select>
 
-    <section class="card">
-      <h2>記録の一覧</h2>
-      <p id="count"></p>
-      <p id="list-error" class="error" role="alert"></p>
-      <p id="list-message" role="status"></p>
-      <ul id="list"></ul>
-    </section>
+        <label for="memo">メモ（任意・100文字まで）</label>
+        <input type="text" id="memo" maxlength="100" autocomplete="off">
+
+        <p id="error" class="error" role="alert"></p>
+        <button type="submit" id="submit">記録する</button>
+        <button type="button" id="cancel" hidden>キャンセル</button>
+        <p id="message" role="status"></p>
+      </form>
+    </div>
   </main>
   <script src="logic.js"></script>
   <script src="app.js"></script>

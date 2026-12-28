@@ -35,6 +35,23 @@ function createText(tag, className, text) {
   return element;
 }
 
+// 「home」と「input」の画面を切り替える
+function showScreen(name) {
+  for (const screen of ['home', 'input']) {
+    $(`screen-${screen}`).hidden = screen !== name;
+    if (screen === name) $(`tab-${screen}`).setAttribute('aria-current', 'page');
+    else $(`tab-${screen}`).removeAttribute('aria-current');
+  }
+  $('tabs').scrollIntoView();
+}
+
+// タブを押して移動したときは、前のお知らせを消す
+function openScreen(name) {
+  $('message').textContent = '';
+  $('list-message').textContent = '';
+  showScreen(name);
+}
+
 // フォームを「追加」と「編集」で切り替える
 function setEditing(id) {
   editingId = id;
@@ -70,7 +87,7 @@ function handleEdit(record) {
   $('error').textContent = '';
   $('message').textContent = '';
   $('list-message').textContent = '';
-  $('form').scrollIntoView();
+  showScreen('input');
 }
 
 // 一覧の1行分を作る
@@ -135,6 +152,7 @@ function showSaved(records) {
   $('month-label').textContent = formatMonth(viewMonth);
   if (records === null) {
     $('error').textContent = BROKEN_MESSAGE;
+    $('list-error').textContent = BROKEN_MESSAGE; // 最初に開く home 画面にも出す
     $('submit').disabled = true;
     return;
   }
@@ -209,7 +227,8 @@ function handleSubmit(event) {
     if (index === -1) {
       // 別のタブで削除されていた場合
       resetForm();
-      $('error').textContent = '編集していた記録は、すでに削除されています。';
+      showScreen('home');
+      $('list-error').textContent = '編集していた記録は、すでに削除されています。';
       showSaved(records);
       return;
     }
@@ -222,8 +241,10 @@ function handleSubmit(event) {
     return;
   }
   if (isEdit) {
+    // 編集は一覧から来るので、home 画面に戻る
     resetForm();
-    $('message').textContent = '更新しました。';
+    showScreen('home');
+    $('list-message').textContent = '更新しました。';
   } else {
     $('message').textContent = '記録しました。';
     $('amount').value = '';
@@ -238,7 +259,12 @@ $('date').value = toDateString(new Date());
 $('type-expense').addEventListener('change', showCategories);
 $('type-income').addEventListener('change', showCategories);
 $('form').addEventListener('submit', handleSubmit);
-$('cancel').addEventListener('click', resetForm);
+$('cancel').addEventListener('click', () => {
+  resetForm();
+  showScreen('home');
+});
+$('tab-home').addEventListener('click', () => openScreen('home'));
+$('tab-input').addEventListener('click', () => openScreen('input'));
 $('prev-month').addEventListener('click', () => changeMonth(-1));
 $('next-month').addEventListener('click', () => changeMonth(1));
 showCategories();

@@ -20,6 +20,23 @@ h1 {
   font-size: 1.5rem;
 }
 
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tabs button {
+  color: #1d5fd1;
+  background: #fff;
+  border: 1px solid #1d5fd1;
+}
+
+.tabs button[aria-current="page"] {
+  color: #fff;
+  background: #1d5fd1;
+}
+
 .card {
   margin-bottom: 16px;
   padding: 16px;
